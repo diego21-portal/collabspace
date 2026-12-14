@@ -1,0 +1,21 @@
+{
+  "name": "collabspace",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @collabspace/web --filter @collabspace/collaboration dev",
+    "lint": "pnpm --filter @collabspace/web lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @collabspace/collaboration test",
+    "build": "pnpm -r build",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}
