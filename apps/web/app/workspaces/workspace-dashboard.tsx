@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
 type Account = { id: string; email: string; displayName: string };
@@ -25,6 +25,34 @@ function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : 'No se pudo conectar con la API. Comprobá que PostgreSQL y NestJS estén funcionando.';
 }
 
+type SessionData = {
+  account: Account | null;
+  spaces: Workspace[];
+  message: string;
+};
+
+async function loadSession(): Promise<SessionData> {
+  try {
+    const account = await request<Account>('/auth/me');
+    const spaces = await request<Workspace[]>('/workspaces');
+
+    return {
+      account,
+      spaces,
+      message: '',
+    };
+  } catch (error) {
+    return {
+      account: null,
+      spaces: [],
+      message:
+        error instanceof ApiError && error.status === 401
+          ? ''
+          : errorMessage(error),
+    };
+  }
+}
+
 export function WorkspaceDashboard() {
   const [account, setAccount] = useState<Account | null>(null);
   const [spaces, setSpaces] = useState<Workspace[]>([]);
@@ -34,17 +62,31 @@ export function WorkspaceDashboard() {
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [name, setName] = useState('');
-  const refresh = useCallback(async () => {
-    try {
-      const user = await request<Account>('/auth/me');
-      const list = await request<Workspace[]>('/workspaces');
-      setAccount(user); setSpaces(list);
-    } catch (error) {
-      setAccount(null); setSpaces([]);
-      if (!(error instanceof ApiError && error.status === 401)) setMessage(errorMessage(error));
-    } finally { setLoading(false); }
+  async function refresh() {
+    const result = await loadSession();
+
+    setAccount(result.account);
+    setSpaces(result.spaces);
+    setMessage(result.message);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    let active = true;
+
+    void loadSession().then((result) => {
+      if (!active) return;
+
+      setAccount(result.account);
+      setSpaces(result.spaces);
+      setMessage(result.message);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
-  useEffect(() => { void refresh(); }, [refresh]);
 
   async function authenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(''); setNotice('');
