@@ -9,13 +9,14 @@ import { Database, DatabaseModule } from './database.js';
 import { AuthModule } from './auth/auth.module.js';
 import { COOKIE } from './auth/session.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
+import { PagesModule } from './pages/pages.module.js';
 
 @Controller('health')
 class HealthController {
   constructor(private readonly db: Database) {}
   @Get() async health() { await this.db.$queryRaw`SELECT 1`; return { status: 'ok', database: 'ok' }; }
 }
-@Module({ imports: [DatabaseModule, AuthModule, WorkspacesModule], controllers: [HealthController] })
+@Module({ imports: [DatabaseModule, AuthModule, WorkspacesModule, PagesModule], controllers: [HealthController] })
 class AppModule {}
 
 export async function createApp(port = 3001) {
@@ -23,7 +24,7 @@ export async function createApp(port = 3001) {
   app.setGlobalPrefix('api');
   const webOrigin = 'http://127.0.0.1:3000';
   const allowedOrigins = new Set([webOrigin, `http://127.0.0.1:${port}`]);
-  app.enableCors({ origin: webOrigin, credentials: true, methods: ['GET', 'POST', 'OPTIONS'], allowedHeaders: ['Content-Type'] });
+  app.enableCors({ origin: webOrigin, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type'] });
   app.use(cookieParser());
   // Fixed-window limit for the local lab only, not a distributed production limiter.
   let windowStart = Date.now();
@@ -40,7 +41,7 @@ export async function createApp(port = 3001) {
     next();
   });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
-  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.2.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
+  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.3.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
   return app;
 }

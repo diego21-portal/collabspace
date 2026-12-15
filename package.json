@@ -1,10 +1,10 @@
 {
   "name": "collabspace",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packageManager": "pnpm@10.28.2",
   "engines": {
-    "node": ">=24 || <27"
+    "node": ">=24 <25"
   },
   "scripts": {
     "dev": "pnpm -r --parallel --filter @collabspace/web --filter @collabspace/collaboration --filter @collabspace/api dev",
@@ -14,10 +14,12 @@
     "build": "pnpm -r build",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "test:e2e": "playwright test",
+    "test:e2e:pages": "playwright test --config playwright.pages.config.ts",
     "dev:lab": "pnpm -r --parallel --filter @collabspace/web --filter @collabspace/collaboration dev",
     "test:api": "pnpm --filter @collabspace/api test:integration",
     "db:migrate": "pnpm --filter @collabspace/api db:migrate",
-    "db:studio": "pnpm --filter @collabspace/api db:studio"
+    "db:studio": "pnpm --filter @collabspace/api db:studio",
+    "db:generate": "pnpm --filter @collabspace/api db:generate"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0"

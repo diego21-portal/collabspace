@@ -10,3 +10,6 @@ test-results/
 !.env.example
 *.log
 apps/api/src/generated/
+
+# Local transfer artifacts (existing tracked patch is unchanged).
+CollabSpace-v*.patch
