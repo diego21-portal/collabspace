@@ -38,7 +38,7 @@ test('register, login, create nested pages, edit and persist after reload', asyn
     await expect(page.getByText('Revisión 3')).toBeVisible();
     await secondTab.getByLabel('Título de la página').fill('My unsaved draft');
     await secondTab.getByRole('button', { name: 'Guardar página' }).click();
-    await expect(secondTab.getByRole('alert')).toContainText('otra sesión');
+    await expect(secondTab.getByRole('alert').filter({ hasText: 'otra sesión' })).toBeVisible();
     await expect(secondTab.getByLabel('Título de la página')).toHaveValue('My unsaved draft');
   } finally { await secondTab.close(); }
   await page.getByLabel('Nueva página').fill('Child notes');
