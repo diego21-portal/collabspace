@@ -1,4 +1,35 @@
-# CollabSpace — v0.1.0 starter
+# CollabSpace — v0.2.0 candidate
+
+Identidad, sesiones, espacios de trabajo y persistencia PostgreSQL. El laboratorio CRDT de v0.1.0 se mantiene en `/` y la nueva aplicación está en `/workspaces`.
+
+**Estado:** candidato local; no publicar en Internet. El laboratorio todavía no está autenticado. La validación integral de esta versión está pendiente hasta ejecutar los checks y CI.
+
+## Inicio rápido (Windows / PowerShell)
+
+```powershell
+node --version # 24.x LTS; Prisma 7 no documenta Node 26 en su matriz
+pnpm --version # 10.28.2
+Copy-Item apps/api/.env.example apps/api/.env # solo si no existe
+pnpm install
+docker compose up -d --wait
+pnpm db:migrate
+pnpm check
+pnpm test:api
+pnpm dev
+```
+
+- Workspaces: `http://127.0.0.1:3000/workspaces`
+- Laboratorio original: `http://127.0.0.1:3000/`
+- API: `http://127.0.0.1:3001/api/health`
+- Swagger: `http://127.0.0.1:3001/docs`
+- PostgreSQL: 127.0.0.1:5433 (volumen durable).
+- Hocuspocus: 127.0.0.1:1234 (estado del laboratorio no durable).
+
+Usá siempre 127.0.0.1, no localhost, para mantener el origen/cookie exactos. Si ya existe `.env`, no lo sobrescribas. No uses datos reales. No ejecutes `docker compose down -v`: borra el volumen.
+
+Leé [guía de v0.2.0](docs/v0.2.0.md) y [ADR 0004](docs/adr/0004-identity-sessions.md). El comando `pnpm dev:lab` conserva la ejecución anterior sin API; para E2E del laboratorio, detener servidores y ejecutar `pnpm build`, `pnpm exec playwright install chromium`, `pnpm test:e2e`.
+
+## Antecedente: v0.1.0
 
 Laboratorio de ingeniería colaborativa inspirado funcionalmente en espacios de trabajo compartidos. Este repositorio contiene un primer corte de código, no una release validada ni un producto listo para producción.
 

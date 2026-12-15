@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Lab } from './lab';
 export default function Home() {
   return <div className="shell">
@@ -5,6 +6,7 @@ export default function Home() {
       <div className="brand"><span className="mark">C</span><div>CollabSpace<small>Engineering workspace</small></div></div>
       <p className="section-label">WORKSPACE DE DEMOSTRACIÓN</p>
       <div className="nav-active"><span aria-hidden="true">▤</span> Laboratorio de colaboración</div>
+      <Link href="/workspaces" style={{color: '#e0e7ff', fontSize: 13}}>↗ Mis espacios</Link>
       <div className="side-note"><span className="tag">v0.1.0 · starter</span><p>Una sala local, dos réplicas, un documento compartido.</p></div>
     </aside>
     <main>

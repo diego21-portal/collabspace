@@ -1,0 +1,1011 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 4682538..29235df 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -10,6 +10,20 @@ jobs:
+   quality:
+     runs-on: ubuntu-latest
+     timeout-minutes: 20
++    services:
++      postgres:
++        image: postgres:17-alpine
++        env:
++          POSTGRES_USER: collabspace
++          POSTGRES_PASSWORD: collabspace_local_only
++          POSTGRES_DB: collabspace
++        ports:
++          - 5433:5432
++        options: >-
++          --health-cmd "pg_isready -U collabspace -d collabspace"
++          --health-interval 5s --health-timeout 3s --health-retries 20
++    env:
++      DATABASE_URL: postgresql://collabspace:collabspace_local_only@127.0.0.1:5433/collabspace?schema=public
+     steps:
+       - uses: actions/checkout@v4
+         with:
+@@ -19,6 +33,8 @@ jobs:
+           node-version: '24'
+       - run: npm install -g pnpm@10.28.2
+       - run: pnpm install --frozen-lockfile
++      - run: pnpm db:migrate
+       - run: pnpm check
++      - run: pnpm test:api
+       - run: pnpm exec playwright install --with-deps chromium
+       - run: pnpm test:e2e
+diff --git a/.gitignore b/.gitignore
+index fe242e8..3094d26 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -9,3 +9,4 @@ test-results/
+ .env.*
+ !.env.example
+ *.log
++apps/api/src/generated/
+diff --git a/AGENTS.md b/AGENTS.md
+index be9c882..18ebbf7 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -6,3 +6,8 @@
+ - Mantener el laboratorio en loopback; no habilitar despliegue público hasta implementar autenticación, aislamiento, límites y persistencia.
+ - Explicar cada cambio a Diego, incluyendo alternativas y limitaciones. Ejecutar check y E2E; reportar solamente resultados reales.
+ - Antes del primer commit: verificar versiones y peer dependencies, generar pnpm-lock.yaml, ejecutar pnpm audit y pruebas; documentar fallos.
++
++## v0.2.0
++- Leer docs/v0.2.0.md y docs/adr/0004-identity-sessions.md. API y PostgreSQL deben permanecer locales. Node 24 LTS, pnpm 10.28.2.
++- No ampliar el laboratorio CRDT a documentos de usuarios hasta autorización por documento y persistencia durable.
++- Ejecutar pnpm check, pnpm test:api y pnpm test:e2e; generar y versionar lockfile real. No borrar volúmenes ni sobrescribir .env.
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f291dd8..805abbb 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
+ # Changelog
++## 0.2.0 — candidato de identidad y workspaces
++- API NestJS, Prisma 7 con PostgreSQL, migración inicial, registro y login, sesiones revocables y expiración, workspaces con membresía y aislamiento.
++- Nueva pantalla /workspaces, Docker Compose, pruebas HTTP y CI con PostgreSQL.
++- Laboratorio CRDT conservado; sigue siendo local y sin autenticación. Validación integral pendiente.
++
+ ## 0.1.0 — candidato inicial (no publicado)
+ - Monorepo, interfaz local, servidor de colaboración, pruebas CRDT y E2E, documentación y workflow CI. Instalación y validación integral pendientes.
+diff --git a/README.md b/README.md
+index de3d37e..59d51ae 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,35 @@
+-# CollabSpace — v0.1.0 starter
++# CollabSpace — v0.2.0 candidate
++
++Identidad, sesiones, espacios de trabajo y persistencia PostgreSQL. El laboratorio CRDT de v0.1.0 se mantiene en `/` y la nueva aplicación está en `/workspaces`.
++
++**Estado:** candidato local; no publicar en Internet. El laboratorio todavía no está autenticado. La validación integral de esta versión está pendiente hasta ejecutar los checks y CI.
++
++## Inicio rápido (Windows / PowerShell)
++
++```powershell
++node --version # 24.x LTS; Prisma 7 no documenta Node 26 en su matriz
++pnpm --version # 10.28.2
++Copy-Item apps/api/.env.example apps/api/.env # solo si no existe
++pnpm install
++docker compose up -d --wait
++pnpm db:migrate
++pnpm check
++pnpm test:api
++pnpm dev
++```
++
++- Workspaces: `http://127.0.0.1:3000/workspaces`
++- Laboratorio original: `http://127.0.0.1:3000/`
++- API: `http://127.0.0.1:3001/api/health`
++- Swagger: `http://127.0.0.1:3001/docs`
++- PostgreSQL: 127.0.0.1:5433 (volumen durable).
++- Hocuspocus: 127.0.0.1:1234 (estado del laboratorio no durable).
++
++Usá siempre 127.0.0.1, no localhost, para mantener el origen/cookie exactos. Si ya existe `.env`, no lo sobrescribas. No uses datos reales. No ejecutes `docker compose down -v`: borra el volumen.
++
++Leé [guía de v0.2.0](docs/v0.2.0.md) y [ADR 0004](docs/adr/0004-identity-sessions.md). El comando `pnpm dev:lab` conserva la ejecución anterior sin API; para E2E del laboratorio, detener servidores y ejecutar `pnpm build`, `pnpm exec playwright install chromium`, `pnpm test:e2e`.
++
++## Antecedente: v0.1.0
+ 
+ Laboratorio de ingeniería colaborativa inspirado funcionalmente en espacios de trabajo compartidos. Este repositorio contiene un primer corte de código, no una release validada ni un producto listo para producción.
+ 
+diff --git a/apps/api/.env.example b/apps/api/.env.example
+new file mode 100644
+index 0000000..434af8d
+--- /dev/null
++++ b/apps/api/.env.example
+@@ -0,0 +1,3 @@
++# Local only: matches compose.yaml. Never use these credentials in production.
++DATABASE_URL=postgresql://collabspace:collabspace_local_only@127.0.0.1:5433/collabspace?schema=public
++API_PORT=3001
+diff --git a/apps/api/eslint.config.mjs b/apps/api/eslint.config.mjs
+new file mode 100644
+index 0000000..fd0221e
+--- /dev/null
++++ b/apps/api/eslint.config.mjs
+@@ -0,0 +1,5 @@
++import tseslint from 'typescript-eslint';
++export default tseslint.config(
++  { ignores: ['dist/**', 'src/generated/**'] },
++  ...tseslint.configs.recommended,
++);
+diff --git a/apps/api/package.json b/apps/api/package.json
+new file mode 100644
+index 0000000..a69efd3
+--- /dev/null
++++ b/apps/api/package.json
+@@ -0,0 +1,46 @@
++{
++  "name": "@collabspace/api",
++  "version": "0.2.0",
++  "private": true,
++  "type": "module",
++  "engines": { "node": ">=24 <25" },
++  "scripts": {
++    "dev": "pnpm db:generate && tsc-watch --onSuccess \"node dist/main.js\"",
++    "start": "node dist/main.js",
++    "build": "pnpm db:generate && tsc -p tsconfig.json",
++    "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit",
++    "lint": "eslint src",
++    "test": "node --test test/password.test.mjs",
++    "test:integration": "pnpm build && node --test test/api.integration.mjs",
++    "db:generate": "prisma generate",
++    "db:migrate": "prisma migrate deploy",
++    "db:dev": "prisma migrate dev",
++    "db:studio": "prisma studio"
++  },
++  "dependencies": {
++    "@nestjs/common": "^11.0.0",
++    "@nestjs/core": "^11.0.0",
++    "@nestjs/platform-express": "^11.0.0",
++    "@nestjs/swagger": "^11.0.0",
++    "@prisma/client": "^7.0.0",
++    "@prisma/adapter-pg": "^7.0.0",
++    "class-transformer": "^0.5.1",
++    "class-validator": "^0.14.0",
++    "cookie-parser": "^1.4.7",
++    "dotenv": "^17.0.0",
++    "pg": "^8.16.0",
++    "reflect-metadata": "^0.2.2",
++    "rxjs": "^7.8.0"
++  },
++  "devDependencies": {
++    "@types/cookie-parser": "^1.4.0",
++    "@types/express": "^5.0.0",
++    "@types/node": "^24.0.0",
++    "@types/pg": "^8.15.0",
++    "eslint": "^9.39.0",
++    "typescript-eslint": "^8.0.0",
++    "prisma": "^7.0.0",
++    "tsc-watch": "^7.0.0",
++    "typescript": "5.9.3"
++  }
++}
+diff --git a/apps/api/prisma.config.ts b/apps/api/prisma.config.ts
+new file mode 100644
+index 0000000..7f04b20
+--- /dev/null
++++ b/apps/api/prisma.config.ts
+@@ -0,0 +1,9 @@
++import 'dotenv/config';
++import { defineConfig } from 'prisma/config';
++
++export default defineConfig({
++  schema: 'prisma/schema.prisma',
++  migrations: { path: 'prisma/migrations' },
++  // generate can run without a database; migration commands require DATABASE_URL.
++  ...(process.env.DATABASE_URL ? { datasource: { url: process.env.DATABASE_URL } } : {}),
++});
+diff --git a/apps/api/prisma/migrations/202612140001_identity/migration.sql b/apps/api/prisma/migrations/202612140001_identity/migration.sql
+new file mode 100644
+index 0000000..0692479
+--- /dev/null
++++ b/apps/api/prisma/migrations/202612140001_identity/migration.sql
+@@ -0,0 +1,28 @@
++CREATE TYPE "WorkspaceRole" AS ENUM ('OWNER', 'MEMBER');
++CREATE TABLE "User" (
++  "id" TEXT NOT NULL, "email" TEXT NOT NULL, "displayName" TEXT NOT NULL,
++  "passwordHash" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++  CONSTRAINT "User_pkey" PRIMARY KEY ("id")
++);
++CREATE TABLE "Session" (
++  "id" TEXT NOT NULL, "tokenHash" TEXT NOT NULL, "userId" TEXT NOT NULL,
++  "expiresAt" TIMESTAMP(3) NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++  CONSTRAINT "Session_pkey" PRIMARY KEY ("id")
++);
++CREATE TABLE "Workspace" (
++  "id" TEXT NOT NULL, "name" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++  CONSTRAINT "Workspace_pkey" PRIMARY KEY ("id")
++);
++CREATE TABLE "WorkspaceMember" (
++  "workspaceId" TEXT NOT NULL, "userId" TEXT NOT NULL,
++  "role" "WorkspaceRole" NOT NULL DEFAULT 'MEMBER', "joinedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++  CONSTRAINT "WorkspaceMember_pkey" PRIMARY KEY ("workspaceId", "userId")
++);
++CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
++CREATE UNIQUE INDEX "Session_tokenHash_key" ON "Session"("tokenHash");
++CREATE INDEX "Session_userId_idx" ON "Session"("userId");
++CREATE INDEX "Session_expiresAt_idx" ON "Session"("expiresAt");
++CREATE INDEX "WorkspaceMember_userId_idx" ON "WorkspaceMember"("userId");
++ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
++ALTER TABLE "WorkspaceMember" ADD CONSTRAINT "WorkspaceMember_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Workspace"("id") ON DELETE CASCADE ON UPDATE CASCADE;
++ALTER TABLE "WorkspaceMember" ADD CONSTRAINT "WorkspaceMember_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+diff --git a/apps/api/prisma/migrations/migration_lock.toml b/apps/api/prisma/migrations/migration_lock.toml
+new file mode 100644
+index 0000000..2fe25d8
+--- /dev/null
++++ b/apps/api/prisma/migrations/migration_lock.toml
+@@ -0,0 +1 @@
++provider = "postgresql"
+diff --git a/apps/api/prisma/schema.prisma b/apps/api/prisma/schema.prisma
+new file mode 100644
+index 0000000..eb58542
+--- /dev/null
++++ b/apps/api/prisma/schema.prisma
+@@ -0,0 +1,54 @@
++generator client {
++  provider            = "prisma-client"
++  output              = "../src/generated/prisma"
++  moduleFormat        = "esm"
++  importFileExtension = "js"
++}
++
++datasource db {
++  provider = "postgresql"
++}
++
++enum WorkspaceRole {
++  OWNER
++  MEMBER
++}
++
++model User {
++  id           String            @id @default(uuid())
++  email        String            @unique
++  displayName  String
++  passwordHash String
++  createdAt    DateTime          @default(now())
++  sessions     Session[]
++  memberships  WorkspaceMember[]
++}
++
++model Session {
++  id        String   @id @default(uuid())
++  tokenHash String   @unique
++  userId    String
++  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++  expiresAt DateTime
++  createdAt DateTime @default(now())
++  @@index([userId])
++  @@index([expiresAt])
++}
++
++model Workspace {
++  id          String            @id @default(uuid())
++  name        String
++  createdAt   DateTime          @default(now())
++  memberships WorkspaceMember[]
++}
++
++model WorkspaceMember {
++  workspaceId String
++  userId      String
++  role        WorkspaceRole @default(MEMBER)
++  joinedAt    DateTime      @default(now())
++  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
++  @@id([workspaceId, userId])
++  @@index([userId])
++}
+diff --git a/apps/api/src/app.ts b/apps/api/src/app.ts
+new file mode 100644
+index 0000000..0e52376
+--- /dev/null
++++ b/apps/api/src/app.ts
+@@ -0,0 +1,46 @@
++import 'reflect-metadata';
++import 'dotenv/config';
++import { Controller, Get, Module, ValidationPipe } from '@nestjs/common';
++import { NestFactory } from '@nestjs/core';
++import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
++import cookieParser from 'cookie-parser';
++import type { NextFunction, Request, Response } from 'express';
++import { Database, DatabaseModule } from './database.js';
++import { AuthModule } from './auth/auth.module.js';
++import { COOKIE } from './auth/session.js';
++import { WorkspacesModule } from './workspaces/workspaces.module.js';
++
++@Controller('health')
++class HealthController {
++  constructor(private readonly db: Database) {}
++  @Get() async health() { await this.db.$queryRaw`SELECT 1`; return { status: 'ok', database: 'ok' }; }
++}
++@Module({ imports: [DatabaseModule, AuthModule, WorkspacesModule], controllers: [HealthController] })
++class AppModule {}
++
++export async function createApp(port = 3001) {
++  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
++  app.setGlobalPrefix('api');
++  const webOrigin = 'http://127.0.0.1:3000';
++  const allowedOrigins = new Set([webOrigin, `http://127.0.0.1:${port}`]);
++  app.enableCors({ origin: webOrigin, credentials: true, methods: ['GET', 'POST', 'OPTIONS'], allowedHeaders: ['Content-Type'] });
++  app.use(cookieParser());
++  // Fixed-window limit for the local lab only, not a distributed production limiter.
++  let windowStart = Date.now();
++  let authAttempts = 0;
++  app.use((req: Request, res: Response, next: NextFunction) => {
++    res.setHeader('Cache-Control', 'no-store');
++    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !allowedOrigins.has(req.headers.origin ?? '')) {
++      res.status(403).json({ message: 'Origen no autorizado' }); return;
++    }
++    if (req.method === 'POST' && /^\/api\/auth\/(login|register)\/?$/.test(req.path)) {
++      if (Date.now() - windowStart >= 60_000) { windowStart = Date.now(); authAttempts = 0; }
++      if (++authAttempts > 20) { res.status(429).json({ message: 'Demasiados intentos' }); return; }
++    }
++    next();
++  });
++  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
++  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.2.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
++  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
++  return app;
++}
+diff --git a/apps/api/src/auth/auth.module.ts b/apps/api/src/auth/auth.module.ts
+new file mode 100644
+index 0000000..946abff
+--- /dev/null
++++ b/apps/api/src/auth/auth.module.ts
+@@ -0,0 +1,54 @@
++import { Body, ConflictException, Controller, Get, HttpCode, HttpException, HttpStatus, Injectable, Module, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
++import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
++import type { Request, Response } from 'express';
++import { Database } from '../database.js';
++import { Prisma } from '../generated/prisma/client.js';
++import { LoginDto, RegisterDto } from './dto.js';
++import { DUMMY_HASH, hashPassword, verifyPassword } from './password.js';
++import { COOKIE, publicUser, SessionGuard, Sessions } from './session.js';
++import type { AuthenticatedRequest } from './session.js';
++
++@Injectable()
++export class AuthService {
++  private activeHashes = 0;
++  constructor(private readonly db: Database) {}
++  private async bounded<T>(operation: () => Promise<T>): Promise<T> {
++    if (this.activeHashes >= 2) throw new HttpException('Intenta nuevamente', HttpStatus.TOO_MANY_REQUESTS);
++    this.activeHashes++;
++    try { return await operation(); } finally { this.activeHashes--; }
++  }
++  async register(dto: RegisterDto) {
++    const passwordHash = await this.bounded(() => hashPassword(dto.password));
++    try {
++      return await this.db.user.create({ data: { email: dto.email, displayName: dto.displayName, passwordHash }, select: publicUser });
++    } catch (error) {
++      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('No se pudo registrar esa dirección');
++      throw error;
++    }
++  }
++  async login(dto: LoginDto) {
++    const user = await this.db.user.findUnique({ where: { email: dto.email }, select: { ...publicUser, passwordHash: true } });
++    const valid = await this.bounded(() => verifyPassword(dto.password, user?.passwordHash ?? DUMMY_HASH));
++    if (!valid || !user) throw new UnauthorizedException('Credenciales inválidas');
++    return { id: user.id, email: user.email, displayName: user.displayName };
++  }
++}
++@ApiTags('Identity')
++@Controller('auth')
++export class AuthController {
++  constructor(private readonly auth: AuthService, private readonly sessions: Sessions) {}
++  @Post('register')
++  register(@Body() dto: RegisterDto) { return this.auth.register(dto); }
++  @Post('login') @HttpCode(200)
++  async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
++    const user = await this.auth.login(dto);
++    await this.sessions.issue(user.id, req, res);
++    return user;
++  }
++  @Get('me') @UseGuards(SessionGuard) @ApiCookieAuth(COOKIE)
++  me(@Req() req: AuthenticatedRequest) { return req.account; }
++  @Post('logout') @HttpCode(204)
++  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) { await this.sessions.revoke(req, res); }
++}
++@Module({ controllers: [AuthController], providers: [AuthService, Sessions, SessionGuard], exports: [SessionGuard, Sessions] })
++export class AuthModule {}
+diff --git a/apps/api/src/auth/dto.ts b/apps/api/src/auth/dto.ts
+new file mode 100644
+index 0000000..3d29572
+--- /dev/null
++++ b/apps/api/src/auth/dto.ts
+@@ -0,0 +1,19 @@
++import { Transform } from 'class-transformer';
++import { IsEmail, IsString, Length } from 'class-validator';
++import { ApiProperty } from '@nestjs/swagger';
++
++export class LoginDto {
++  @ApiProperty({ example: 'demo@example.test' })
++  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
++  @IsEmail() @Length(3, 254)
++  email!: string;
++  @ApiProperty({ minLength: 12, maxLength: 128, format: 'password' })
++  @IsString() @Length(12, 128)
++  password!: string;
++}
++export class RegisterDto extends LoginDto {
++  @ApiProperty({ example: 'Demo User' })
++  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
++  @IsString() @Length(2, 80)
++  displayName!: string;
++}
+diff --git a/apps/api/src/auth/password.ts b/apps/api/src/auth/password.ts
+new file mode 100644
+index 0000000..b23b563
+--- /dev/null
++++ b/apps/api/src/auth/password.ts
+@@ -0,0 +1,21 @@
++import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
++
++// OWASP scrypt fallback: N=2^17, r=8, p=1. Async, bounded by auth service.
++const options = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
++function derive(password: string, salt: Buffer): Promise<Buffer> {
++  return new Promise((resolve, reject) => {
++    scrypt(password, salt, 64, options, (err, key) => err ? reject(err) : resolve(key));
++  });
++}
++export async function hashPassword(password: string): Promise<string> {
++  const salt = randomBytes(16);
++  return `scrypt-v1:${salt.toString('hex')}:${(await derive(password, salt)).toString('hex')}`;
++}
++export async function verifyPassword(password: string, stored: string): Promise<boolean> {
++  const parts = /^scrypt-v1:([a-f0-9]{32}):([a-f0-9]{128})$/.exec(stored);
++  if (!parts) return false;
++  const actual = await derive(password, Buffer.from(parts[1], 'hex'));
++  return timingSafeEqual(actual, Buffer.from(parts[2], 'hex'));
++}
++// For nonexistent accounts, perform the same expensive derivation.
++export const DUMMY_HASH = `scrypt-v1:${'0'.repeat(32)}:${'0'.repeat(128)}`;
+diff --git a/apps/api/src/auth/session.ts b/apps/api/src/auth/session.ts
+new file mode 100644
+index 0000000..a659f03
+--- /dev/null
++++ b/apps/api/src/auth/session.ts
+@@ -0,0 +1,49 @@
++import { createHash, randomBytes } from 'node:crypto';
++import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
++import type { Request, Response } from 'express';
++import { Database } from '../database.js';
++
++export const COOKIE = 'collabspace_session';
++const TTL_MS = 7 * 24 * 60 * 60 * 1000;
++const cookieOptions = { httpOnly: true, sameSite: 'strict' as const, secure: false, path: '/api' };
++export const publicUser = { id: true, email: true, displayName: true } as const;
++export type AuthenticatedRequest = Request & { account: { id: string; email: string; displayName: string } };
++function digest(token: string) { return createHash('sha256').update(token).digest('hex'); }
++function readToken(req: Request): string | undefined {
++  const token: unknown = req.cookies?.[COOKIE];
++  return typeof token === 'string' && /^[a-f0-9]{64}$/.test(token) ? token : undefined;
++}
++@Injectable()
++export class Sessions {
++  constructor(private readonly db: Database) {}
++  async issue(userId: string, req: Request, res: Response) {
++    const token = randomBytes(32).toString('hex');
++    const previous = readToken(req);
++    await this.db.$transaction(async (tx) => {
++      if (previous) await tx.session.deleteMany({ where: { tokenHash: digest(previous) } });
++      await tx.session.create({ data: { tokenHash: digest(token), userId, expiresAt: new Date(Date.now() + TTL_MS) } });
++    });
++    res.cookie(COOKIE, token, { ...cookieOptions, maxAge: TTL_MS });
++  }
++  async revoke(req: Request, res: Response) {
++    const token = readToken(req);
++    if (token) await this.db.session.deleteMany({ where: { tokenHash: digest(token) } });
++    res.clearCookie(COOKIE, cookieOptions);
++  }
++  async identify(req: Request) {
++    const token = readToken(req);
++    if (!token) throw new UnauthorizedException('Sesión requerida');
++    const session = await this.db.session.findUnique({ where: { tokenHash: digest(token) }, select: { expiresAt: true, user: { select: publicUser } } });
++    if (!session || session.expiresAt <= new Date()) throw new UnauthorizedException('Sesión inválida o vencida');
++    return session.user;
++  }
++}
++@Injectable()
++export class SessionGuard implements CanActivate {
++  constructor(private readonly sessions: Sessions) {}
++  async canActivate(context: ExecutionContext): Promise<boolean> {
++    const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
++    req.account = await this.sessions.identify(req);
++    return true;
++  }
++}
+diff --git a/apps/api/src/database.ts b/apps/api/src/database.ts
+new file mode 100644
+index 0000000..7ccad1d
+--- /dev/null
++++ b/apps/api/src/database.ts
+@@ -0,0 +1,18 @@
++import { Global, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
++import { PrismaPg } from '@prisma/adapter-pg';
++import { PrismaClient } from './generated/prisma/client.js';
++
++@Injectable()
++export class Database extends PrismaClient implements OnModuleInit, OnModuleDestroy {
++  constructor() {
++    const connectionString = process.env.DATABASE_URL;
++    if (!connectionString) throw new Error('DATABASE_URL is required. Copy apps/api/.env.example to .env.');
++    super({ adapter: new PrismaPg({ connectionString }) });
++  }
++  async onModuleInit() { await this.$connect(); }
++  async onModuleDestroy() { await this.$disconnect(); }
++}
++
++@Global()
++@Module({ providers: [Database], exports: [Database] })
++export class DatabaseModule {}
+diff --git a/apps/api/src/main.ts b/apps/api/src/main.ts
+new file mode 100644
+index 0000000..1914a42
+--- /dev/null
++++ b/apps/api/src/main.ts
+@@ -0,0 +1,7 @@
++import { createApp } from './app.js';
++const port = Number(process.env.API_PORT ?? '3001');
++if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid API_PORT');
++const app = await createApp(port);
++app.enableShutdownHooks();
++await app.listen(port, '127.0.0.1');
++console.log(`CollabSpace API: http://127.0.0.1:${port}/api/health`);
+diff --git a/apps/api/src/workspaces/workspaces.module.ts b/apps/api/src/workspaces/workspaces.module.ts
+new file mode 100644
+index 0000000..130ebf6
+--- /dev/null
++++ b/apps/api/src/workspaces/workspaces.module.ts
+@@ -0,0 +1,44 @@
++import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
++import { ApiCookieAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
++import { Transform } from 'class-transformer';
++import { IsString, Length } from 'class-validator';
++import { Database } from '../database.js';
++import { AuthModule } from '../auth/auth.module.js';
++import { COOKIE, SessionGuard } from '../auth/session.js';
++import type { AuthenticatedRequest } from '../auth/session.js';
++
++export class CreateWorkspaceDto {
++  @ApiProperty({ example: 'Engineering team', minLength: 2, maxLength: 80 })
++  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
++  @IsString() @Length(2, 80)
++  name!: string;
++}
++@Injectable()
++export class WorkspacesService {
++  constructor(private readonly db: Database) {}
++  async create(userId: string, dto: CreateWorkspaceDto) {
++    // A nested write is atomic: no workspace without its initial owner.
++    const workspace = await this.db.workspace.create({ data: { name: dto.name, memberships: { create: { userId, role: 'OWNER' } } }, select: { id: true, name: true, createdAt: true } });
++    return { ...workspace, role: 'OWNER' as const };
++  }
++  async list(userId: string) {
++    const memberships = await this.db.workspaceMember.findMany({ where: { userId }, orderBy: [{ joinedAt: 'desc' }, { workspaceId: 'asc' }], select: { role: true, workspace: { select: { id: true, name: true, createdAt: true } } }, take: 100 });
++    return memberships.map(({ role, workspace }) => ({ ...workspace, role }));
++  }
++  async get(userId: string, workspaceId: string) {
++    const membership = await this.db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { role: true, workspace: { select: { id: true, name: true, createdAt: true } } } });
++    if (!membership) throw new NotFoundException('Espacio no encontrado');
++    return { ...membership.workspace, role: membership.role };
++  }
++}
++@ApiTags('Workspaces') @ApiCookieAuth(COOKIE)
++@UseGuards(SessionGuard)
++@Controller('workspaces')
++export class WorkspacesController {
++  constructor(private readonly workspaces: WorkspacesService) {}
++  @Get() list(@Req() req: AuthenticatedRequest) { return this.workspaces.list(req.account.id); }
++  @Post() create(@Req() req: AuthenticatedRequest, @Body() dto: CreateWorkspaceDto) { return this.workspaces.create(req.account.id, dto); }
++  @Get(':id') get(@Req() req: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string) { return this.workspaces.get(req.account.id, id); }
++}
++@Module({ imports: [AuthModule], controllers: [WorkspacesController], providers: [WorkspacesService] })
++export class WorkspacesModule {}
+diff --git a/apps/api/test/api.integration.mjs b/apps/api/test/api.integration.mjs
+new file mode 100644
+index 0000000..043693a
+--- /dev/null
++++ b/apps/api/test/api.integration.mjs
+@@ -0,0 +1,64 @@
++import 'dotenv/config';
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { randomUUID, createHash } from 'node:crypto';
++import { createApp } from '../dist/app.js';
++import { Database } from '../dist/database.js';
++
++// Uses the configured database, cleans only rows created by this test.
++test('identity, isolation, validation, durable sessions and logout', async () => {
++  const app = await createApp();
++  const users = [], spaces = [];
++  try {
++    await app.listen(0, '127.0.0.1');
++    const base = `${await app.getUrl()}/api`;
++    const db = app.get(Database);
++    const request = (path, { body, cookie, method = body ? 'POST' : 'GET', origin = 'http://127.0.0.1:3000' } = {}) => fetch(base + path, {
++      method, headers: { Origin: origin, ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}),
++    });
++    const a = { email: `${randomUUID()}@example.test`, displayName: 'A user', password: 'fake-password-12345' };
++    const b = { ...a, email: `${randomUUID()}@example.test`, displayName: 'B user' };
++    assert.equal((await request('/health')).status, 200);
++    assert.equal((await request('/workspaces')).status, 401);
++    assert.equal((await request('/auth/register', { body: a, origin: 'http://evil.test' })).status, 403);
++    assert.equal((await request('/auth/register', { body: { ...a, extra: true } })).status, 400);
++    for (const account of [a, b]) {
++      const r = await request('/auth/register', { body: account });
++      assert.equal(r.status, 201); const user = await r.json(); users.push(user.id);
++      assert.equal('passwordHash' in user, false);
++    }
++    assert.equal((await request('/auth/register', { body: a })).status, 409);
++    assert.equal((await request('/auth/login', { body: { email: a.email, password: 'not-the-password-123' } })).status, 401);
++    async function login(account) {
++      const r = await request('/auth/login', { body: { email: account.email, password: account.password } });
++      assert.equal(r.status, 200); const header = r.headers.get('set-cookie');
++      assert.match(header, /HttpOnly/i); assert.match(header, /SameSite=Strict/i); return header.split(';')[0];
++    }
++    const ca = await login(a), cb = await login(b);
++    assert.equal((await request('/auth/me', { cookie: ca })).status, 200);
++    const r = await request('/workspaces', { body: { name: 'Engineering' }, cookie: ca });
++    assert.equal(r.status, 201); const w = await r.json(); spaces.push(w.id); assert.equal(w.role, 'OWNER');
++    assert.equal((await db.workspaceMember.count({ where: { workspaceId: w.id, userId: users[0] } })), 1);
++    assert.equal((await request(`/workspaces/${w.id}`, { cookie: ca })).status, 200);
++    assert.equal((await request(`/workspaces/${w.id}`, { cookie: cb })).status, 404);
++    assert.deepEqual(await (await request('/workspaces', { cookie: cb })).json(), []);
++    // Exercise MEMBER authorization without exposing an invitation endpoint yet.
++    await db.workspaceMember.create({ data: { workspaceId: w.id, userId: users[1], role: 'MEMBER' } });
++    const member = await request(`/workspaces/${w.id}`, { cookie: cb });
++    assert.equal(member.status, 200); assert.equal((await member.json()).role, 'MEMBER');
++    assert.equal((await request('/auth/logout', { method: 'POST', cookie: ca, origin: 'http://evil.test' })).status, 403);
++    assert.equal((await request('/workspaces', { body: { name: '  ' }, cookie: ca })).status, 400);
++    // Expire B directly in PostgreSQL: no reliance on the client clock.
++    const digest = createHash('sha256').update(cb.split('=')[1]).digest('hex');
++    await db.session.update({ where: { tokenHash: digest }, data: { expiresAt: new Date(0) } });
++    assert.equal((await request('/auth/me', { cookie: cb })).status, 401);
++    assert.equal((await request('/auth/logout', { method: 'POST', cookie: ca })).status, 204);
++    assert.equal((await request('/auth/me', { cookie: ca })).status, 401);
++  } finally {
++    try {
++      const db = app.get(Database);
++      await db.workspace.deleteMany({ where: { id: { in: spaces } } });
++      await db.user.deleteMany({ where: { id: { in: users } } });
++    } finally { await app.close(); }
++  }
++});
+diff --git a/apps/api/test/password.test.mjs b/apps/api/test/password.test.mjs
+new file mode 100644
+index 0000000..3632bbc
+--- /dev/null
++++ b/apps/api/test/password.test.mjs
+@@ -0,0 +1,12 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { hashPassword, verifyPassword } from '../src/auth/password.ts';
++test('salt, verification, malformed hash and wrong password', async () => {
++  const password = 'fake-local-password-123';
++  const one = await hashPassword(password);
++  const two = await hashPassword(password);
++  assert.notEqual(one, two);
++  assert.equal(await verifyPassword(password, one), true);
++  assert.equal(await verifyPassword('wrong-password-123', one), false);
++  assert.equal(await verifyPassword(password, 'broken'), false);
++});
+diff --git a/apps/api/tsconfig.json b/apps/api/tsconfig.json
+new file mode 100644
+index 0000000..39f32a6
+--- /dev/null
++++ b/apps/api/tsconfig.json
+@@ -0,0 +1,10 @@
++{
++  "compilerOptions": {
++    "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
++    "rootDir": "src", "outDir": "dist", "strict": true,
++    "experimentalDecorators": true, "emitDecoratorMetadata": true,
++    "esModuleInterop": true, "skipLibCheck": true, "sourceMap": true,
++    "forceConsistentCasingInFileNames": true, "noEmitOnError": true
++  },
++  "include": ["src/**/*.ts"], "exclude": ["node_modules", "dist"]
++}
+diff --git a/apps/web/app/page.tsx b/apps/web/app/page.tsx
+index 9943e0d..d18aa09 100644
+--- a/apps/web/app/page.tsx
++++ b/apps/web/app/page.tsx
+@@ -1,3 +1,4 @@
++import Link from 'next/link';
+ import { Lab } from './lab';
+ export default function Home() {
+   return <div className="shell">
+@@ -5,6 +6,7 @@ export default function Home() {
+       <div className="brand"><span className="mark">C</span><div>CollabSpace<small>Engineering workspace</small></div></div>
+       <p className="section-label">WORKSPACE DE DEMOSTRACIÓN</p>
+       <div className="nav-active"><span aria-hidden="true">▤</span> Laboratorio de colaboración</div>
++      <Link href="/workspaces" style={{color: '#e0e7ff', fontSize: 13}}>↗ Mis espacios</Link>
+       <div className="side-note"><span className="tag">v0.1.0 · starter</span><p>Una sala local, dos réplicas, un documento compartido.</p></div>
+     </aside>
+     <main>
+diff --git a/apps/web/app/workspaces/page.tsx b/apps/web/app/workspaces/page.tsx
+new file mode 100644
+index 0000000..d2f1f03
+--- /dev/null
++++ b/apps/web/app/workspaces/page.tsx
+@@ -0,0 +1,19 @@
++import Link from 'next/link';
++import { WorkspaceDashboard } from './workspace-dashboard';
++import './workspaces.css';
++
++export default function WorkspacesPage() {
++  return <div className="workspace-shell">
++    <aside className="workspace-sidebar">
++      <Link className="brand" href="/workspaces"><span className="mark">C</span><div>CollabSpace<small>Team workspace</small></div></Link>
++      <p className="section-label">GENERAL</p>
++      <span className="workspace-active">▦ Mis espacios</span>
++      <Link href="/">↗ Laboratorio CRDT (público local)</Link>
++      <div className="side-note">v0.2.0 · Identity & Workspaces<br/>Entorno de desarrollo local</div>
++    </aside>
++    <main className="workspace-main">
++      <header className="workspace-top"><span>CollabSpace / Workspaces</span><span className="tag">Local · PostgreSQL</span></header>
++      <div className="workspace-content"><WorkspaceDashboard /></div>
++    </main>
++  </div>;
++}
+diff --git a/apps/web/app/workspaces/workspace-dashboard.tsx b/apps/web/app/workspaces/workspace-dashboard.tsx
+new file mode 100644
+index 0000000..a6bbb75
+--- /dev/null
++++ b/apps/web/app/workspaces/workspace-dashboard.tsx
+@@ -0,0 +1,102 @@
++'use client';
++
++import { useCallback, useEffect, useState } from 'react';
++import type { FormEvent } from 'react';
++
++type Account = { id: string; email: string; displayName: string };
++type Workspace = { id: string; name: string; createdAt: string; role: 'OWNER' | 'MEMBER' };
++const API = 'http://127.0.0.1:3001/api';
++class ApiError extends Error {
++  constructor(readonly status: number, message: string) { super(message); }
++}
++async function request<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
++  const response = await fetch(`${API}${path}`, {
++    method, credentials: 'include', cache: 'no-store',
++    ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
++  });
++  if (!response.ok) {
++    const error = await response.json().catch(() => ({}));
++    const message = Array.isArray(error.message) ? error.message.join(' · ') : error.message;
++    throw new ApiError(response.status, typeof message === 'string' ? message : `Error HTTP ${response.status}`);
++  }
++  return response.status === 204 ? undefined as T : await response.json() as T;
++}
++function errorMessage(error: unknown) {
++  return error instanceof ApiError ? error.message : 'No se pudo conectar con la API. Comprobá que PostgreSQL y NestJS estén funcionando.';
++}
++
++export function WorkspaceDashboard() {
++  const [account, setAccount] = useState<Account | null>(null);
++  const [spaces, setSpaces] = useState<Workspace[]>([]);
++  const [loading, setLoading] = useState(true);
++  const [busy, setBusy] = useState(false);
++  const [mode, setMode] = useState<'login' | 'register'>('login');
++  const [message, setMessage] = useState('');
++  const [notice, setNotice] = useState('');
++  const [name, setName] = useState('');
++  const refresh = useCallback(async () => {
++    try {
++      const user = await request<Account>('/auth/me');
++      const list = await request<Workspace[]>('/workspaces');
++      setAccount(user); setSpaces(list);
++    } catch (error) {
++      setAccount(null); setSpaces([]);
++      if (!(error instanceof ApiError && error.status === 401)) setMessage(errorMessage(error));
++    } finally { setLoading(false); }
++  }, []);
++  useEffect(() => { void refresh(); }, [refresh]);
++
++  async function authenticate(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault(); setBusy(true); setMessage(''); setNotice('');
++    const form = new FormData(event.currentTarget);
++    const credentials = { email: String(form.get('email')), password: String(form.get('password')) };
++    try {
++      if (mode === 'register') {
++        await request('/auth/register', { ...credentials, displayName: String(form.get('displayName')) });
++        setMode('login'); setNotice('Cuenta creada. Iniciá sesión con tus credenciales.');
++      } else {
++        await request('/auth/login', credentials); await refresh();
++      }
++    } catch (error) { setMessage(errorMessage(error)); }
++    finally { setBusy(false); }
++  }
++  async function create(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault(); setBusy(true); setMessage(''); setNotice('');
++    try {
++      const workspace = await request<Workspace>('/workspaces', { name });
++      setSpaces(previous => [workspace, ...previous]); setName(''); setNotice('Espacio creado correctamente.');
++    } catch (error) {
++      if (error instanceof ApiError && error.status === 401) { setAccount(null); setSpaces([]); }
++      setMessage(errorMessage(error));
++    } finally { setBusy(false); }
++  }
++  async function logout() {
++    setBusy(true); setMessage(''); setNotice('');
++    try { await request('/auth/logout', undefined, 'POST'); setAccount(null); setSpaces([]); }
++    catch (error) { setMessage(errorMessage(error)); }
++    finally { setBusy(false); }
++  }
++  if (loading) return <p role="status">Comprobando sesión…</p>;
++  return <>
++    {message && <p className="workspace-error" role="alert">{message}</p>}
++    {notice && <p className="workspace-notice" role="status">{notice}</p>}
++    {!account ? <section className="identity-panel">
++      <p className="eyebrow">IDENTITY & ACCESS</p>
++      <h1>{mode === 'login' ? 'Volvé a tu espacio.' : 'Creá tu cuenta.'}</h1>
++      <p className="muted">Ingresá con una cuenta ficticia para probar identidad, sesiones y permisos.</p>
++      <form onSubmit={authenticate} key={mode}>
++        {mode === 'register' && <><label htmlFor="displayName">Nombre</label><input id="displayName" name="displayName" required minLength={2} maxLength={80} autoComplete="name" /></>}
++        <label htmlFor="email">Correo electrónico</label><input id="email" name="email" type="email" required maxLength={254} autoComplete="email" />
++        <label htmlFor="password">Contraseña (mínimo 12 caracteres)</label><input id="password" name="password" type="password" required minLength={12} maxLength={128} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
++        <button disabled={busy} type="submit">{busy ? 'Procesando…' : mode === 'login' ? 'Iniciar sesión' : 'Registrarme'}</button>
++      </form>
++      <button className="workspace-link-button" disabled={busy} onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage(''); setNotice(''); }}>{mode === 'login' ? 'Crear una cuenta' : 'Ya tengo una cuenta'}</button>
++    </section> : <>
++      <div className="workspace-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h1>Hola, {account.displayName}.</h1><p className="muted">Gestioná tus espacios de colaboración.</p></div><button className="workspace-secondary" onClick={logout} disabled={busy}>Cerrar sesión</button></div>
++      <section className="workspace-create"><h2>Nuevo espacio</h2><form onSubmit={create}><label htmlFor="workspace-name">Nombre del espacio</label><div className="input-row"><input id="workspace-name" value={name} onChange={event => setName(event.target.value)} required minLength={2} maxLength={80} placeholder="Equipo de ingeniería" /><button disabled={busy} type="submit">Crear espacio</button></div></form></section>
++      <div className="workspace-heading"><h2>Mis espacios</h2><span className="tag">{spaces.length} visibles</span></div>
++      {spaces.length === 0 ? <p className="empty">Todavía no tenés espacios. Creá el primero para comenzar.</p> : <div className="workspace-grid">{spaces.map(space => <article key={space.id} className="workspace-item"><span className="workspace-icon" aria-hidden="true">▦</span><h3>{space.name}</h3><p className="muted">Creado: {new Date(space.createdAt).toLocaleDateString('es-AR')}</p><span className="tag">{space.role}</span><small>Editor y páginas: v0.3.0</small></article>)}</div>}
++      <p className="muted workspace-footnote">Esta versión muestra hasta 100 espacios. La membresía colaborativa y el editor autenticado se incorporarán en versiones posteriores.</p>
++    </>}
++  </>;
++}
+diff --git a/apps/web/app/workspaces/workspaces.css b/apps/web/app/workspaces/workspaces.css
+new file mode 100644
+index 0000000..c668aab
+--- /dev/null
++++ b/apps/web/app/workspaces/workspaces.css
+@@ -0,0 +1 @@
++.workspace-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}.workspace-sidebar{background:#172038;color:#fff;padding:28px 19px;display:flex;flex-direction:column;gap:18px}.workspace-sidebar a{color:#e0e7ff;text-decoration:none;font-size:13px}.workspace-sidebar a:hover{text-decoration:underline}.workspace-sidebar .brand{font-size:19px}.workspace-active{padding:12px;border-radius:9px;background:#303b5a;font-size:14px}.workspace-top{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff;padding:18px 28px;border-bottom:1px solid #dfe4ef;color:#52617b;font-size:13px}.workspace-content{width:min(1050px,calc(100% - 40px));margin:42px auto}.identity-panel,.workspace-create,.workspace-item{border:1px solid #dce2ef;border-radius:16px;background:#fff;padding:26px;box-shadow:0 8px 24px #202d4d08}.identity-panel{max-width:490px;margin:30px auto}.identity-panel h1{font-size:36px}.identity-panel input{display:block;width:100%}.identity-panel form button{display:block;width:100%;margin-top:20px}.workspace-link-button{background:none;color:#5144b6;padding:12px 0;text-decoration:underline}.workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:24px 0 14px}.workspace-heading p{margin:5px 0}.workspace-secondary{background:white;color:#3a4770;border:1px solid #cbd3e4}.workspace-create{margin:24px 0}.workspace-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}.workspace-item h3{overflow-wrap:anywhere;margin:12px 0 5px}.workspace-item p{font-size:13px}.workspace-item small{display:block;margin-top:12px;color:#53617a}.workspace-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e8e6fc;color:#5144b6;font-size:23px}.workspace-error,.workspace-notice{padding:12px 16px;border-radius:9px;overflow-wrap:anywhere}.workspace-error{background:#fde8e7;color:#8f2424}.workspace-notice{background:#e1f6e9;color:#186140}.workspace-footnote{font-size:12px}@media(max-width:750px){.workspace-shell{grid-template-columns:1fr}.workspace-sidebar{padding:16px;gap:10px}.workspace-sidebar .section-label,.workspace-sidebar .side-note{display:none}.workspace-top{padding:14px 18px}.workspace-content{margin:25px auto}}
+diff --git a/compose.yaml b/compose.yaml
+new file mode 100644
+index 0000000..2bf3e65
+--- /dev/null
++++ b/compose.yaml
+@@ -0,0 +1,18 @@
++services:
++  postgres:
++    image: postgres:17-alpine
++    environment:
++      POSTGRES_USER: collabspace
++      POSTGRES_PASSWORD: collabspace_local_only
++      POSTGRES_DB: collabspace
++    ports:
++      - "127.0.0.1:5433:5432"
++    volumes:
++      - collabspace_data:/var/lib/postgresql/data
++    healthcheck:
++      test: ["CMD-SHELL", "pg_isready -U collabspace -d collabspace"]
++      interval: 5s
++      timeout: 3s
++      retries: 20
++volumes:
++  collabspace_data:
+diff --git a/docs/adr/0004-identity-sessions.md b/docs/adr/0004-identity-sessions.md
+new file mode 100644
+index 0000000..988c85c
+--- /dev/null
++++ b/docs/adr/0004-identity-sessions.md
+@@ -0,0 +1,10 @@
++# ADR 0004: sesiones opacas y membresías
++Estado: decisión propuesta para v0.2.0, implementación candidata.
++
++- Sesiones opacas revocables en PostgreSQL en lugar de JWT: el servidor consulta expiración y revocación en cada solicitud. Token aleatorio de 256 bits en cookie HttpOnly, SameSite Strict, path /api; guardar SHA-256 del token, no el token original. HTTP sin Secure únicamente en loopback. Para un despliegue, exigir HTTPS y Secure y revisar proxy, CSRF, CSP, CORS, caducidad, revocación y límites distribuidos.
++- Contraseñas: scrypt asíncrono N=2^17, r=8, p=1, salt aleatorio, comparación timing-safe. Alternativa a Argon2id elegida para evitar módulos nativos adicionales en Windows. Limitar operaciones simultáneas y solicitudes. No afirmar resistencia a todos los ataques; registro duplicado revela disponibilidad de email. No hay email verification, MFA ni recuperación todavía.
++- Aislamiento: identidad derivada de cookie, nunca userId enviado por cliente. Consulta membership con clave (workspaceId,userId); 404 para usuarios sin membresía. Nested write atómico al crear workspace+owner. PostgreSQL RLS queda pendiente de diseño y pruebas con rol no propietario; no se declara multi-tenancy a nivel DB. No se permite agregar miembros todavía.
++- API NestJS separada de Hocuspocus. No compartir contenido privado con el laboratorio abierto. WebSocket autenticado y control de documentos en v0.4.0.
++- Prisma 7 usa driver adapter pg y cliente ESM generado. Se fija línea mayor 7 para evitar cambios de arquitectura no planificados; versiones exactas deberán quedar en lockfile y verificarse juntas. Node 24 LTS por matriz de Prisma 7; pnpm 10 conservado para no migrar tooling simultáneamente.
++
++Referencias oficiales: https://www.prisma.io/docs/orm/v7/reference/system-requirements ; https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7 ; https://docs.nestjs.com/v11/first-steps ; https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html ; https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+diff --git a/docs/v0.2.0.md b/docs/v0.2.0.md
+new file mode 100644
+index 0000000..a987413
+--- /dev/null
++++ b/docs/v0.2.0.md
+@@ -0,0 +1,66 @@
++# v0.2.0 — Identity, Persistence & Workspaces
++
++## Scope / criterios de aceptación
++- Se registra una cuenta con email normalizado y contraseña de 12–128 caracteres. Email único; no devuelve hash. Login correcto crea cookie HttpOnly. Logout revoca sesión; token expirado se rechaza. Una solicitud sin sesión devuelve 401.
++- Un usuario autenticado crea un workspace con rol OWNER en una sola operación transaccional. Otro usuario no puede leerlo ni listarlo. La membresía MEMBER existe en el modelo, sin flujo de invitaciones todavía. Lista limitada a 100; paginación pendiente.
++- PostgreSQL persiste cuentas, sesiones y espacios después de reiniciar el API. Demo CRDT original sigue funcionando por separado, sin seguridad ni persistencia.
++- Swagger documenta rutas, DTO y autenticación (no todas las respuestas tienen esquemas exhaustivos todavía). Validación global rechaza campos inesperados. Solicitudes POST requieren Origin local permitido. CORS permite solo frontend local. Cookie no Secure en HTTP local; no publicar.
++
++## C4 contenedores
++```mermaid
++flowchart LR
++  B[Browser / Next.js] -->|HTTP + cookie| A[NestJS API]
++  A -->|Prisma + pg| D[(PostgreSQL)]
++  B -->|WebSocket: laboratorio local| C[Hocuspocus]
++  C --> Y[Yjs en memoria]
++```
++
++## Modelo relacional
++```mermaid
++erDiagram
++  USER ||--o{ SESSION : has
++  USER ||--o{ WORKSPACE_MEMBER : joins
++  WORKSPACE ||--o{ WORKSPACE_MEMBER : contains
++  USER { string id PK
++    string email UK
++    string displayName
++    string passwordHash }
++  SESSION { string id PK
++    string tokenHash UK
++    string userId FK
++    datetime expiresAt }
++  WORKSPACE { string id PK
++    string name }
++  WORKSPACE_MEMBER { string workspaceId PK,FK
++    string userId PK,FK
++    enum role }
++```
++
++## Contrato HTTP (prefijo /api)
++| Método | Ruta | Resultado |
++|---|---|---|
++| GET | /health | 200, consulta SELECT 1 |
++| POST | /auth/register | 201, usuario público; 400/409 |
++| POST | /auth/login | 200 + Set-Cookie; 401 |
++| GET | /auth/me | 200 usuario público; 401 |
++| POST | /auth/logout | 204; cookie borrada y sesión revocada |
++| GET | /workspaces | 200 lista propia; 401 |
++| POST | /workspaces | 201 espacio+OWNER; 400/401 |
++| GET | /workspaces/:id | 200 espacio propio; 400/401/404 |
++
++## Setup y comprobaciones
++1. Node 24 actualizado; `pnpm --version` debe indicar 10.28.2. No deshabilitar engine-strict. `docker info` debe funcionar. Si se usa nvm-windows: `nvm list`, `nvm list available`, instalar una versión 24.x LTS concreta y `nvm use` esa misma versión. No usar `nvm use 24` si no está instalada.
++2. Si no existe apps/api/.env: `Copy-Item apps/api/.env.example apps/api/.env`. Credenciales exclusivamente ficticias; Docker expone 5433 solo en loopback para no chocar con PostgreSQL local 5432. Si el puerto está ocupado, resolverlo y actualizar URL. `docker compose up -d --wait`; `docker compose ps`.
++3. `pnpm install` genera el lockfile actualizado. Revisar `pnpm list -r --depth 0`, versiones Prisma de cliente/CLI/adapter y `pnpm audit`. Si pnpm advierte scripts bloqueados, inspeccionar `pnpm ignored-builds` y autorizar selectivamente solo los scripts necesarios y verificados mediante `pnpm approve-builds`, nunca `--all`. Versionar configuración resultante. `pnpm db:migrate` aplica migración, `pnpm --filter @collabspace/api exec prisma migrate status` comprueba estado.
++4. `pnpm check` ejecuta lint, typecheck, tests unitarios y build. `pnpm test:api` usa DB configurada, verifica salud, 400/401/403/404/409, cookies, expiración, transacción, aislamiento y logout, limpia solo filas propias. `pnpm exec playwright install chromium`; `pnpm test:e2e` conserva E2E original y requiere servicios web/WS detenidos. Para inspección manual ejecutar `pnpm dev` y abrir /workspaces; registrarse, iniciar sesión, crear espacio, cerrar sesión, iniciar con otra cuenta en ventana privada y verificar lista vacía. Reiniciar API y volver a probar. Usar datos ficticios. `pnpm db:studio` para explorar tablas localmente, no editar contraseñas ni tokens.
++5. `docker compose stop` detiene la base sin destruirla. Nunca `down -v` salvo borrado explícitamente autorizado.
++
++## Qué aprender y revisar
++- Decoradores NestJS, módulos, providers, inyección de dependencias, DTO/ValidationPipe, guard de sesión y controllers vs services. `tsc` emite metadata de decoradores; no sustituir por strip-types para la API.
++- PK/FK/unique/indexes, tabla puente N:M, migración reproducible, nested write, eliminación en cascada. Inspeccionar SQL y explicar por qué no confiar en userId del navegador.
++- HTTP Cookie vs JWT, expiración y revocación, hashing vs cifrado, diferencia entre CORS y CSRF. Origin obligatorio en operaciones de escritura, incluyendo login y logout. Rate limit fijo global de laboratorio y máximo 2 hashes simultáneos; no es solución distribuida.
++- UI React: loading, estado de error, formularios, sesión persistente, fetch con credentials include. El navegador recibe el token por cookie HttpOnly, nunca en localStorage.
++- Retos pendientes: invitaciones, paginación, limpieza periódica de sesiones expiradas, límites robustos, auditoría, email verification, recuperación, RLS, TLS, pruebas E2E específicas de interfaz de identidad, accesibilidad medida, protección del servidor CRDT y almacenamiento de documentos.
++
++## Gate de release
++No etiquetar v0.2.0 hasta que se revise diff, lockfile real, seguridad y todas las pruebas relevantes. Abrir PR desde rama feature, esperar CI, corregir fallos, fusionar solo con autorización y etiquetar el commit ya integrado. No usar push forzado, ni publicar secretos, ni borrar DB. No se implementan editor, invitaciones, Redis, S3 o Kubernetes en este corte.
+diff --git a/package.json b/package.json
+index eda87ea..a96d17b 100644
+--- a/package.json
++++ b/package.json
+@@ -1,19 +1,23 @@
+ {
+   "name": "collabspace",
+   "private": true,
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "packageManager": "pnpm@10.28.2",
+   "engines": {
+-    "node": ">=24 <27"
++    "node": ">=24 <25"
+   },
+   "scripts": {
+-    "dev": "pnpm -r --parallel --filter @collabspace/web --filter @collabspace/collaboration dev",
+-    "lint": "pnpm --filter @collabspace/web lint",
++    "dev": "pnpm -r --parallel --filter @collabspace/web --filter @collabspace/collaboration --filter @collabspace/api dev",
++    "lint": "pnpm -r --if-present run lint",
+     "typecheck": "pnpm -r typecheck",
+-    "test": "pnpm --filter @collabspace/collaboration test",
++    "test": "pnpm -r --if-present run test",
+     "build": "pnpm -r build",
+     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+-    "test:e2e": "playwright test"
++    "test:e2e": "playwright test",
++    "dev:lab": "pnpm -r --parallel --filter @collabspace/web --filter @collabspace/collaboration dev",
++    "test:api": "pnpm --filter @collabspace/api test:integration",
++    "db:migrate": "pnpm --filter @collabspace/api db:migrate",
++    "db:studio": "pnpm --filter @collabspace/api db:studio"
+   },
+   "devDependencies": {
+     "@playwright/test": "^1.58.0"
