@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import Link from 'next/link';
 
 type Account = { id: string; email: string; displayName: string };
 type Workspace = { id: string; name: string; createdAt: string; role: 'OWNER' | 'MEMBER' };
@@ -137,8 +138,8 @@ export function WorkspaceDashboard() {
       <div className="workspace-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h1>Hola, {account.displayName}.</h1><p className="muted">Gestioná tus espacios de colaboración.</p></div><button className="workspace-secondary" onClick={logout} disabled={busy}>Cerrar sesión</button></div>
       <section className="workspace-create"><h2>Nuevo espacio</h2><form onSubmit={create}><label htmlFor="workspace-name">Nombre del espacio</label><div className="input-row"><input id="workspace-name" value={name} onChange={event => setName(event.target.value)} required minLength={2} maxLength={80} placeholder="Equipo de ingeniería" /><button disabled={busy} type="submit">Crear espacio</button></div></form></section>
       <div className="workspace-heading"><h2>Mis espacios</h2><span className="tag">{spaces.length} visibles</span></div>
-      {spaces.length === 0 ? <p className="empty">Todavía no tenés espacios. Creá el primero para comenzar.</p> : <div className="workspace-grid">{spaces.map(space => <article key={space.id} className="workspace-item"><span className="workspace-icon" aria-hidden="true">▦</span><h3>{space.name}</h3><p className="muted">Creado: {new Date(space.createdAt).toLocaleDateString('es-AR')}</p><span className="tag">{space.role}</span><small>Editor y páginas: v0.3.0</small></article>)}</div>}
-      <p className="muted workspace-footnote">Esta versión muestra hasta 100 espacios. La membresía colaborativa y el editor autenticado se incorporarán en versiones posteriores.</p>
+      {spaces.length === 0 ? <p className="empty">Todavía no tenés espacios. Creá el primero para comenzar.</p> : <div className="workspace-grid">{spaces.map(space => <article key={space.id} className="workspace-item"><span className="workspace-icon" aria-hidden="true">▦</span><h3>{space.name}</h3><p className="muted">Creado: {new Date(space.createdAt).toLocaleDateString('es-AR')}</p><span className="tag">{space.role}</span><small><Link className="workspace-open" href={`/workspaces/${space.id}`}>Abrir páginas →</Link></small></article>)}</div>}
+      <p className="muted workspace-footnote">Esta versión muestra hasta 100 espacios. Las páginas se guardan en PostgreSQL; la coedición en vivo llegará en v0.4.0.</p>
     </>}
   </>;
 }
