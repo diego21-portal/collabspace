@@ -1,0 +1,10 @@
+# ADR 0004: sesiones opacas y membresías
+Estado: decisión propuesta para v0.2.0, implementación candidata.
+
+- Sesiones opacas revocables en PostgreSQL en lugar de JWT: el servidor consulta expiración y revocación en cada solicitud. Token aleatorio de 256 bits en cookie HttpOnly, SameSite Strict, path /api; guardar SHA-256 del token, no el token original. HTTP sin Secure únicamente en loopback. Para un despliegue, exigir HTTPS y Secure y revisar proxy, CSRF, CSP, CORS, caducidad, revocación y límites distribuidos.
+- Contraseñas: scrypt asíncrono N=2^17, r=8, p=1, salt aleatorio, comparación timing-safe. Alternativa a Argon2id elegida para evitar módulos nativos adicionales en Windows. Limitar operaciones simultáneas y solicitudes. No afirmar resistencia a todos los ataques; registro duplicado revela disponibilidad de email. No hay email verification, MFA ni recuperación todavía.
+- Aislamiento: identidad derivada de cookie, nunca userId enviado por cliente. Consulta membership con clave (workspaceId,userId); 404 para usuarios sin membresía. Nested write atómico al crear workspace+owner. PostgreSQL RLS queda pendiente de diseño y pruebas con rol no propietario; no se declara multi-tenancy a nivel DB. No se permite agregar miembros todavía.
+- API NestJS separada de Hocuspocus. No compartir contenido privado con el laboratorio abierto. WebSocket autenticado y control de documentos en v0.4.0.
+- Prisma 7 usa driver adapter pg y cliente ESM generado. Se fija línea mayor 7 para evitar cambios de arquitectura no planificados; versiones exactas deberán quedar en lockfile y verificarse juntas. Node 24 LTS por matriz de Prisma 7; pnpm 10 conservado para no migrar tooling simultáneamente.
+
+Referencias oficiales: https://www.prisma.io/docs/orm/v7/reference/system-requirements ; https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7 ; https://docs.nestjs.com/v11/first-steps ; https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html ; https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html

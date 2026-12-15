@@ -10,6 +10,20 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: collabspace
+          POSTGRES_PASSWORD: collabspace_local_only
+          POSTGRES_DB: collabspace
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U collabspace -d collabspace"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://collabspace:collabspace_local_only@127.0.0.1:5433/collabspace?schema=public
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,6 +33,8 @@ jobs:
           node-version: '24'
       - run: npm install -g pnpm@10.28.2
       - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
       - run: pnpm check
+      - run: pnpm test:api
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

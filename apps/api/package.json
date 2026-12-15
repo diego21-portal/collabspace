@@ -1,0 +1,46 @@
+{
+  "name": "@collabspace/api",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24 || <27" },
+  "scripts": {
+    "dev": "pnpm db:generate && tsc-watch --onSuccess \"node dist/main.js\"",
+    "start": "node dist/main.js",
+    "build": "pnpm db:generate && tsc -p tsconfig.json",
+    "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "node --test test/password.test.mjs",
+    "test:integration": "pnpm build && node --test test/api.integration.mjs",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:dev": "prisma migrate dev",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/swagger": "^11.0.0",
+    "@prisma/client": "^7.0.0",
+    "@prisma/adapter-pg": "^7.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.0.0",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.0.0",
+    "prisma": "^7.0.0",
+    "tsc-watch": "^7.0.0",
+    "typescript": "5.9.3"
+  }
+}
