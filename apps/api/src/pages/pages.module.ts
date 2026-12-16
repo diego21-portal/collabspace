@@ -9,7 +9,7 @@ import { Database } from '../database.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { emptyDocument, validateContent } from './content.js';
 import { digest, seed, snapshotDigest } from '../collaboration/state.js';
-import { retrySerializable } from '../transactions/retry.js';
+import { isSerializableConflict, retrySerializable } from '../transactions/retry.js';
 
 const metadata = { id: true, workspaceId: true, parentId: true, title: true, version: true, depth: true, collaborative: true, createdAt: true, updatedAt: true } as const;
 const fullPage = { ...metadata, content: true } as const;
@@ -60,7 +60,7 @@ class PagesService {
         return tx.page.create({ data: { workspaceId, parentId: parent?.id ?? null, depth, title: dto.title, content: emptyDocument }, select: fullPage });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2003'].includes(error.code)) throw new ConflictException('El árbol cambió. Volvé a intentarlo.');
+      if (isSerializableConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003')) throw new ConflictException('El árbol cambió. Volvé a intentarlo.');
       throw error;
     }
   }

@@ -14,6 +14,12 @@ test('review: concurrent page creation, comment permissions, immutable checkpoin
   try {
     await app.listen(0, '127.0.0.1');
     const db = app.get(Database), base = `${await app.getUrl()}/api`;
+    // Different request DTOs must remain distinct in the generated API contract.
+    const docsResponse = await fetch(`${await app.getUrl()}/docs-json`, { signal: AbortSignal.timeout(5000) });
+    assert.equal(docsResponse.status, 200);
+    const docs = await docsResponse.json();
+    assert.ok(['number', 'integer'].includes(docs.components.schemas.VersionDto.properties.version.type));
+    assert.equal(docs.components.schemas.CreateCheckpointDto.properties.label.type, 'string');
     async function request(path, cookie, method = 'GET', body, expected = 200) {
       const response = await fetch(base + path, { method, headers: { Origin: origin, ...(cookie ? { Cookie: cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000) });
       assert.equal(response.status, expected, `${method} ${path}: ${await response.clone().text()}`);

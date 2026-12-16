@@ -8,7 +8,7 @@ import type { AuthenticatedRequest } from '../auth/session.js';
 import { Database } from '../database.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { validateContent } from '../pages/content.js';
-import { retrySerializable } from '../transactions/retry.js';
+import { isSerializableConflict, retrySerializable } from '../transactions/retry.js';
 
 const MAX_COMMENTS = 200;
 const MAX_VERSIONS = 100;
@@ -24,7 +24,7 @@ class CommentDto {
 class ResolveDto {
   @ApiProperty({ example: true }) @IsBoolean() resolved!: boolean;
 }
-class VersionDto {
+class CreateCheckpointDto {
   @ApiProperty({ example: 'Revisión de arquitectura' })
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsString() @Length(1, 80) label!: string;
@@ -38,9 +38,10 @@ class ReviewService {
     try {
       return await retrySerializable(() => this.db.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (error) {
+      if (isSerializableConflict(error)) throw new ConflictException('La página cambió. Recargá y volvé a intentarlo.');
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') throw new ConflictException('Ya existe una versión de esta revisión.');
-        if (['P2034', 'P2003'].includes(error.code)) throw new ConflictException('La página cambió. Recargá y volvé a intentarlo.');
+        if (error.code === 'P2003') throw new ConflictException('La página cambió. Recargá y volvé a intentarlo.');
       }
       throw error;
     }
@@ -82,7 +83,7 @@ class ReviewService {
       return this.present(changed, account, owner);
     });
   }
-  checkpoint(account: Account, workspaceId: string, pageId: string, dto: VersionDto) {
+  checkpoint(account: Account, workspaceId: string, pageId: string, dto: CreateCheckpointDto) {
     return this.transaction(async tx => {
       const { page } = await this.scope(tx, account, workspaceId, pageId);
       if (await tx.pageVersion.findUnique({ where: { pageId_sourceVersion: { pageId, sourceVersion: page.version } }, select: { id: true } })) throw new ConflictException('Ya existe una versión de esta revisión.');
@@ -108,7 +109,7 @@ class ReviewController {
   @Get('review') list(@Req() req: AuthenticatedRequest, @Param('workspaceId', ParseUUIDPipe) workspaceId: string, @Param('pageId', ParseUUIDPipe) pageId: string) { return this.review.list(req.account, workspaceId, pageId); }
   @Post('comments') comment(@Req() req: AuthenticatedRequest, @Param('workspaceId', ParseUUIDPipe) workspaceId: string, @Param('pageId', ParseUUIDPipe) pageId: string, @Body() dto: CommentDto) { return this.review.comment(req.account, workspaceId, pageId, dto); }
   @Patch('comments/:commentId') resolve(@Req() req: AuthenticatedRequest, @Param('workspaceId', ParseUUIDPipe) workspaceId: string, @Param('pageId', ParseUUIDPipe) pageId: string, @Param('commentId', ParseUUIDPipe) commentId: string, @Body() dto: ResolveDto) { return this.review.resolve(req.account, workspaceId, pageId, commentId, dto); }
-  @Post('versions') checkpoint(@Req() req: AuthenticatedRequest, @Param('workspaceId', ParseUUIDPipe) workspaceId: string, @Param('pageId', ParseUUIDPipe) pageId: string, @Body() dto: VersionDto) { return this.review.checkpoint(req.account, workspaceId, pageId, dto); }
+  @Post('versions') checkpoint(@Req() req: AuthenticatedRequest, @Param('workspaceId', ParseUUIDPipe) workspaceId: string, @Param('pageId', ParseUUIDPipe) pageId: string, @Body() dto: CreateCheckpointDto) { return this.review.checkpoint(req.account, workspaceId, pageId, dto); }
   @Get('versions/:versionId') version(@Req() req: AuthenticatedRequest, @Param('workspaceId', ParseUUIDPipe) workspaceId: string, @Param('pageId', ParseUUIDPipe) pageId: string, @Param('versionId', ParseUUIDPipe) versionId: string) { return this.review.version(req.account, workspaceId, pageId, versionId); }
 }
 @Module({ imports: [AuthModule], controllers: [ReviewController], providers: [ReviewService] })
