@@ -4,7 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import type { Prisma } from '../generated/prisma/client.js';
 
 // Match the browser's extensions. No links, external assets or arbitrary HTML.
-const schema = getSchema([StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } })]);
+export const documentSchema = getSchema([StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } })]);
 export const emptyDocument = { type: 'doc', content: [{ type: 'paragraph' }] };
 export const MAX_CONTENT_BYTES = 64 * 1024;
 const allowedMarks = new Set(['bold', 'italic', 'strike', 'code', 'underline']);
@@ -37,7 +37,12 @@ export function validateContent(value: unknown): Prisma.InputJsonObject {
     if ('marks' in node) {
       if (!Array.isArray(node.marks) || node.marks.length > 5) invalid();
       for (const mark of node.marks) {
-        if (!record(mark) || typeof mark.type !== 'string' || !allowedMarks.has(mark.type) || Object.keys(mark).some(key => key !== 'type')) invalid();
+        if (!record(mark) || typeof mark.type !== 'string' || !allowedMarks.has(mark.type)) invalid();
+        if (Object.keys(mark).some(key => key !== 'type' && key !== 'attrs')) invalid();
+        // y-tiptap may serialize attribute-free marks with attrs: {} (upstream #8615).
+        // Only the empty object is equivalent to no attributes in our schema.
+        // Keep rejecting arbitrary attributes instead of silently stripping them.
+        if ('attrs' in mark && (!record(mark.attrs) || Object.keys(mark.attrs).length !== 0)) invalid();
       }
     }
     if ('content' in node) {
@@ -48,7 +53,7 @@ export function validateContent(value: unknown): Prisma.InputJsonObject {
   visit(value, 0);
   if (Buffer.byteLength(JSON.stringify(value), 'utf8') > MAX_CONTENT_BYTES) throw new BadRequestException('Documento supera 64 KiB');
   try {
-    const doc = schema.nodeFromJSON(value);
+    const doc = documentSchema.nodeFromJSON(value);
     doc.check(); // Verifies actual ProseMirror grammar, not just allowed names.
     return doc.toJSON() as Prisma.InputJsonObject;
   } catch { return invalid(); }

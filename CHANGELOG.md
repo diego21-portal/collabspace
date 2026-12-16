@@ -1,4 +1,9 @@
 # Changelog
+## 0.4.0 — candidato Authenticated Real-Time Collaboration
+- Migración aditiva BYTEA, conversión explícita con revisión, proyección JSONB y bloqueo de escrituras REST incompatibles.
+- Servidor WebSocket privado en 1235, cookie HttpOnly, membresía, revocación periódica, Tiptap colaborativo y presencia.
+- Estado de persistencia confirmado por snapshot y ACK; nuevas pruebas HTTP y Playwright, CI Node 26. Validación integral pendiente.
+
 ## 0.3.0 — candidato Pages & Rich Text Editor
 - Modelo Page, migración aditiva PostgreSQL, jerarquía privada, editor Tiptap y persistencia JSONB.
 - Guardado manual con revisión optimista, conflictos 409, validación de contenido y eliminación de hojas.

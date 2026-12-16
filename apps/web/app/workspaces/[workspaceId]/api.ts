@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
-export type PageMeta = { id: string; workspaceId: string; parentId: string | null; title: string; version: number; depth: number; createdAt: string; updatedAt: string };
+export type PageMeta = { id: string; workspaceId: string; parentId: string | null; title: string; version: number; depth: number; collaborative: boolean; createdAt: string; updatedAt: string };
 export type PageDocument = PageMeta & { content: JSONContent };
 export type Workspace = { id: string; name: string; role: 'OWNER' | 'MEMBER' };
 export class ApiError extends Error {

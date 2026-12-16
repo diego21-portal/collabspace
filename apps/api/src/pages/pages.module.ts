@@ -8,8 +8,9 @@ import type { AuthenticatedRequest } from '../auth/session.js';
 import { Database } from '../database.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { emptyDocument, validateContent } from './content.js';
+import { digest, seed, snapshotDigest } from '../collaboration/state.js';
 
-const metadata = { id: true, workspaceId: true, parentId: true, title: true, version: true, depth: true, createdAt: true, updatedAt: true } as const;
+const metadata = { id: true, workspaceId: true, parentId: true, title: true, version: true, depth: true, collaborative: true, createdAt: true, updatedAt: true } as const;
 const fullPage = { ...metadata, content: true } as const;
 const MAX_PAGES = 500;
 class CreatePageDto {
@@ -66,19 +67,33 @@ class PagesService {
     await this.get(userId, workspaceId, id);
     const content = validateContent(dto.content);
     // Single SQL update: stale versions cannot overwrite a concurrent save.
-    const [page] = await this.db.page.updateManyAndReturn({ where: { id, ...this.scope(userId, workspaceId), version: dto.version }, data: { title: dto.title, content, version: { increment: 1 } }, select: fullPage });
+    const [page] = await this.db.page.updateManyAndReturn({ where: { id, ...this.scope(userId, workspaceId), version: dto.version, collaborative: false }, data: { title: dto.title, content, version: { increment: 1 } }, select: fullPage });
     if (!page) {
       await this.get(userId, workspaceId, id);
-      throw new ConflictException('La página cambió en otra sesión. Conservá tu borrador y recargá.');
+      throw new ConflictException('La página cambió en otra sesión o usa colaboración. Conservá tu borrador y recargá.');
     }
     return page;
   }
+  async activate(userId: string, workspaceId: string, id: string, version: number) {
+    const current = await this.get(userId, workspaceId, id);
+    if (current.collaborative) return current;
+    if (current.version !== version) throw new ConflictException('La página cambió; recargá antes de activar.');
+    const state = seed(current.content);
+    const [page] = await this.db.page.updateManyAndReturn({ where: { id, ...this.scope(userId, workspaceId), version, collaborative: false }, data: { collaborative: true, yState: new Uint8Array(state), persistedAt: new Date(), version: { increment: 1 } }, select: fullPage });
+    if (!page) throw new ConflictException('La página cambió; recargá antes de activar.');
+    return page;
+  }
+  async collaborationStatus(userId: string, workspaceId: string, id: string) {
+    const page = await this.db.page.findFirst({ where: { id, ...this.scope(userId, workspaceId), collaborative: true }, select: { yState: true, persistedAt: true, version: true } });
+    if (!page?.yState) throw new NotFoundException('Documento colaborativo no encontrado');
+    return { digest: digest(page.yState), snapshotDigest: snapshotDigest(page.yState), persistedAt: page.persistedAt, version: page.version };
+  }
   async remove(userId: string, workspaceId: string, id: string, version: number) {
     try {
-      const deleted = await this.db.page.deleteMany({ where: { id, ...this.scope(userId, workspaceId), version, children: { none: {} } } });
+      const deleted = await this.db.page.deleteMany({ where: { id, ...this.scope(userId, workspaceId), version, collaborative: false, children: { none: {} } } });
       if (deleted.count) return;
       await this.get(userId, workspaceId, id);
-      throw new ConflictException('La página cambió o tiene subpáginas. Solo se eliminan hojas.');
+      throw new ConflictException('La página cambió, tiene subpáginas o usa colaboración. Solo se eliminan hojas no colaborativas.');
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') throw new ConflictException('La página tiene subpáginas');
       throw error;
@@ -93,6 +108,8 @@ class PagesController {
   @Post() create(@Req() req: AuthenticatedRequest, @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string, @Body() dto: CreatePageDto) { return this.pages.create(req.account.id, workspaceId, dto); }
   @Get(':pageId') get(@Req() req: AuthenticatedRequest, @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string, @Param('pageId', new ParseUUIDPipe()) id: string) { return this.pages.get(req.account.id, workspaceId, id); }
   @Patch(':pageId') update(@Req() req: AuthenticatedRequest, @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string, @Param('pageId', new ParseUUIDPipe()) id: string, @Body() dto: UpdatePageDto) { return this.pages.update(req.account.id, workspaceId, id, dto); }
+  @Post(':pageId/collaboration') activate(@Req() req: AuthenticatedRequest, @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string, @Param('pageId', new ParseUUIDPipe()) id: string, @Body() dto: VersionDto) { return this.pages.activate(req.account.id, workspaceId, id, dto.version); }
+  @Get(':pageId/collaboration') status(@Req() req: AuthenticatedRequest, @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string, @Param('pageId', new ParseUUIDPipe()) id: string) { return this.pages.collaborationStatus(req.account.id, workspaceId, id); }
   @Delete(':pageId') @HttpCode(204) remove(@Req() req: AuthenticatedRequest, @Param('workspaceId', new ParseUUIDPipe()) workspaceId: string, @Param('pageId', new ParseUUIDPipe()) id: string, @Body() dto: VersionDto) { return this.pages.remove(req.account.id, workspaceId, id, dto.version); }
 }
 @Module({ imports: [AuthModule], controllers: [PagesController], providers: [PagesService] })

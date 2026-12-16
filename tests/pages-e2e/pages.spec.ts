@@ -47,20 +47,97 @@ test.describe('CollabSpace - Pages & Rich Text Editor', () => {
 
     await test.step('Create, edit and persist a root document', async () => {
       await page.getByLabel('Nueva página').fill(rootTitle);
-      await page.getByRole('button', { name: 'Crear página' }).click();
+
+      await page.getByRole('button', {
+        name: 'Crear página',
+        exact: true,
+      }).click();
+
       await expect(title).toHaveValue(rootTitle);
       await expect(editor).toBeVisible();
+      await expect(editor).toBeEditable();
       await expect(revision(1)).toBeVisible();
+
+      // Open the slash-command menu.
       await editor.click();
       await editor.press('/');
-      // Match the heading option even if the label and hint have different spacing.
-      await page.getByRole('button', { name: /^Título 2\s*Subsección$/ }).click();
-      await editor.pressSequentially('Architecture', { delay: 10 });
-      await save.click();
+
+      const headingOption = page.getByRole('button', {
+        name: /^Título 2\s*Subsección$/,
+      });
+
+      await expect(headingOption).toBeVisible();
+      await headingOption.click();
+
+      // Wait for the actual heading to exist.
+      const heading = editor.locator('h2');
+
+      await expect(heading).toHaveCount(1);
+      await expect(heading).toBeVisible();
+
+      // Verify that Tiptap has restored the editor focus.
+      await expect(editor).toBeFocused();
+
+      // Verify that the cursor is inside the heading.
+      await expect.poll(async () => {
+        return heading.evaluate(element => {
+          const selection = window.getSelection();
+
+          return Boolean(
+            selection &&
+            selection.isCollapsed &&
+            selection.anchorNode &&
+            element.contains(selection.anchorNode)
+          );
+        });
+      }).toBe(true);
+
+      // Insert text into the currently selected heading.
+      await page.keyboard.insertText('Architecture');
+
+      // Verify the content BEFORE saving.
+      await expect(heading).toHaveText('Architecture');
+      await expect(save).toBeEnabled();
+
+      // Verify the actual HTTP request and response.
+      const [response] = await Promise.all([
+        page.waitForResponse(response =>
+          response.request().method() === 'PATCH' &&
+          /\/api\/workspaces\/[^/]+\/pages\/[^/]+$/.test(
+            new URL(response.url()).pathname
+          )
+        ),
+        save.click(),
+      ]);
+
+      expect(response.status()).toBe(200);
+
+      const payload = response.request().postDataJSON();
+
+      expect(payload.content.content[0]).toMatchObject({
+        type: 'heading',
+        attrs: {
+          level: 2,
+        },
+        content: [
+          {
+            type: 'text',
+            text: 'Architecture',
+          },
+        ],
+      });
+
       await expect(revision(2)).toBeVisible();
-      await expect(editor.locator('h2')).toHaveText('Architecture');
+      await expect(heading).toHaveText('Architecture');
+
+      // Verify persistence after reloading.
       await page.reload();
-      await page.getByRole('button', { name: rootTitle, exact: true }).click();
+
+      await page.getByRole('button', {
+        name: rootTitle,
+        exact: true,
+      }).click();
+
       await expect(editor.locator('h2')).toHaveText('Architecture');
       await expect(revision(2)).toBeVisible();
     });

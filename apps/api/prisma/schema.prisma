@@ -60,6 +60,9 @@ model Page {
   parentId    String?
   title       String
   content     Json
+  collaborative Boolean @default(false)
+  yState      Bytes?
+  persistedAt DateTime?
   version     Int       @default(1)
   depth       Int       @default(0)
   createdAt   DateTime  @default(now())

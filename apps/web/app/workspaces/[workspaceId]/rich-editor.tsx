@@ -49,6 +49,13 @@ export function RichEditor({ initial, endpoint, onDirty, onBusy, onSaved, onDele
     } catch (e) { setError(describe(e)); }
     finally { lock(false); }
   }
+  async function activate() {
+    if (pending.current || dirty || !window.confirm('¿Activar coedición? La conversión es permanente; guardá primero tus cambios.')) return;
+    lock(true); setError('');
+    try { const page = await api<PageDocument>(`${endpoint}/collaboration`, 'POST', { version }); onSaved(page); }
+    catch (e) { setError(describe(e)); }
+    finally { lock(false); }
+  }
   async function remove() {
     if (pending.current || dirty || hasChildren || !window.confirm('¿Eliminar esta página definitivamente?')) return;
     lock(true); setError('');
@@ -94,6 +101,6 @@ export function RichEditor({ initial, endpoint, onDirty, onBusy, onSaved, onDele
     {!editor && <p role="status">Cargando editor…</p>}
     <EditorContent editor={editor} />
     {error && <p className="workspace-error" role="alert">{error}</p>}
-    <div className="editor-actions"><button disabled={!editor || busy || !dirty} onClick={() => void save()}>Guardar página</button><button className="danger-button" disabled={busy || dirty || hasChildren} onClick={() => void remove()}>Eliminar página</button><small>Ctrl+S · guardado manual · sin coedición todavía</small></div>
+    <div className="editor-actions"><button disabled={!editor || busy || !dirty} onClick={() => void save()}>Guardar página</button><button className="danger-button" disabled={busy || dirty || hasChildren} onClick={() => void remove()}>Eliminar página</button><button className="workspace-secondary" disabled={busy || dirty} onClick={() => void activate()}>Activar colaboración</button><small>Ctrl+S · guardado manual antes de activar</small></div>
   </section>;
 }
