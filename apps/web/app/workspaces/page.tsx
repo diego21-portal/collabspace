@@ -10,7 +10,7 @@ export default function WorkspacesPage() {
       <p className="section-label">GENERAL</p>
       <span className="workspace-active">▦ Mis espacios</span>
       <Link href="/">↗ Laboratorio CRDT (público local)</Link>
-      <div className="side-note">v0.5.0 · Offline drafts<br/>Entorno de desarrollo local</div>
+      <div className="side-note">v0.6.0 · Comments & History<br/>Entorno de desarrollo local</div>
     </aside>
     <main className="workspace-main">
       <header className="workspace-top"><span>CollabSpace / Workspaces</span><span className="tag">Local · PostgreSQL</span></header>
