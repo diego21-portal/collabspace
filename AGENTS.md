@@ -24,3 +24,12 @@
 - El laboratorio anónimo permanece separado. Para páginas convertidas Yjs BYTEA es la fuente de verdad y JSONB es proyección. No habilitar REST PATCH/DELETE de contenido colaborativo.
 - Conservar documentos existentes y .env; no reiniciar destructivamente la base. Validar migración, snapshots, aislamiento, revocación, reconexión y guardado durable.
 - Ejecutar check, test:api, test:e2e, test:e2e:pages, audit y prueba manual de reinicio. Reportar resultados reales antes del PR/tag. No desplegar a Internet.
+
+## v0.5.0 — Offline drafts
+- Base de esta iteración: main v0.4.0 validada; conservar las pruebas anteriores sin reducir sus aserciones. Leer docs/v0.5.0.md y docs/adr/0007-offline-drafts.md.
+- Mantener Node 26.x, pnpm 10.28.2 y el lockfile existente: no se introducen dependencias. PostgreSQL y Prisma conservan su esquema; no ejecutar migraciones destructivas.
+- Los borradores IndexedDB son optativos, limitados y separados por cuenta/workspace/página. No guardan cookies ni tokens de sesión. El ID público enviado al WebSocket se comprueba contra la cookie; no es un método de autenticación independiente.
+- No cargar borradores privados ni sincronizarlos sin autenticación y membresía válidas. Conservarlos si falla la red; distinguir revocación de desconexión. No prometer revocación instantánea sin conectividad. No usar el almacenamiento local como frontera de seguridad.
+- El estado `Copia local guardada` exige commit IndexedDB; `Persistencia confirmada` exige confirmación PostgreSQL y sincronización, no se deben confundir. No reemplazar un Y.Doc por JSON ni reinicializar la historia CRDT durante recuperación.
+- Para pruebas locales, detener dev/start y ejecutar `pnpm test:e2e:pages`, que limpia y recompila; `pnpm test:e2e:pages:compiled` solo para una compilación comprobada. Conservar Node 26 y las pruebas anteriores; reportar fallos reales, sin forzar un resultado verde. CI sube traces de pruebas con datos ficticios si falla.
+- No publicar datos privados, mergear o etiquetar sin autorización. La aplicación no es una PWA completa y sigue limitada a loopback; no desplegar públicamente.

@@ -41,7 +41,7 @@ export async function createApp(port = 3001) {
     next();
   });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
-  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.4.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
+  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.5.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
   return app;
 }

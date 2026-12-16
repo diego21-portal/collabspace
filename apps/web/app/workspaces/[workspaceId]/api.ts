@@ -5,9 +5,9 @@ export type Workspace = { id: string; name: string; role: 'OWNER' | 'MEMBER' };
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
-export async function api<T>(path: string, method = 'GET', body?: object): Promise<T> {
+export async function api<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`http://127.0.0.1:3001/api${path}`, {
-    method, credentials: 'include', cache: 'no-store',
+    method, credentials: 'include', cache: 'no-store', signal,
     ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) {

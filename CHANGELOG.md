@@ -1,4 +1,11 @@
 # Changelog
+## 0.5.0 — candidato Offline Drafts & Recovery
+- Copias CRDT optativas en IndexedDB, aislamiento lógico por cuenta/workspace/página, límites, commits y recuperación con fusión Yjs.
+- Pausa manual, edición de páginas colaborativas ya abiertas sin red, reconexión y distinción entre copia local y persistencia PostgreSQL.
+- Vinculación del identificador público de réplica a la sesión autenticada y rechazo de cambios de cuenta; eliminación explícita de copias.
+- Nuevas pruebas de navegador y de recuperación, recompilación local obligatoria para E2E y artifacts de CI en caso de error. No se añaden dependencias ni migraciones.
+- Candidato pendiente de validación integral en Node 26, PostgreSQL y Chromium.
+
 ## 0.4.0 — candidato Authenticated Real-Time Collaboration
 - Migración aditiva BYTEA, conversión explícita con revisión, proyección JSONB y bloqueo de escrituras REST incompatibles.
 - Servidor WebSocket privado en 1235, cookie HttpOnly, membresía, revocación periódica, Tiptap colaborativo y presencia.

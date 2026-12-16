@@ -63,9 +63,11 @@ test('atomic conversion, binary round trip, no REST overwrite, authorization and
     // Exercise actual server hook authentication against the DB without relying on browser cookie simulation.
     collaboration = createPrivateServer(db, 0);
     const auth = collaboration.server.hocuspocus.configuration.onAuthenticate;
-    const authInput = cookie => ({ documentName: page.id, requestHeaders: new Headers({ origin, ...(cookie ? { cookie } : {}) }) });
+    const authInput = (cookie, token = owner.id) => ({ documentName: page.id, token, requestHeaders: new Headers({ origin, ...(cookie ? { cookie } : {}) }) });
     await assert.rejects(auth(authInput(undefined)));
-    await assert.rejects(auth(authInput(outsider.cookie)));
+    await assert.rejects(auth(authInput(outsider.cookie, outsider.id)));
+    await assert.rejects(auth(authInput(owner.cookie, outsider.id)));
+    await assert.rejects(auth(authInput(owner.cookie, '')));
     const ctx = await auth(authInput(owner.cookie)); assert.equal(ctx.userId, owner.id);
     // Run actual persistence hooks, stop the server and reconstruct from a fresh instance.
     await collaboration.server.listen();
@@ -86,9 +88,12 @@ test('atomic conversion, binary round trip, no REST overwrite, authorization and
     finally { await restored.disconnect(); }
     await collaboration.stop(); collaboration = undefined;
     await db.workspaceMember.create({ data: { workspaceId: workspace.id, userId: outsider.id, role: 'MEMBER' } });
-    assert.equal((await auth(authInput(outsider.cookie))).userId, outsider.id);
+    assert.equal((await auth(authInput(outsider.cookie, outsider.id))).userId, outsider.id);
+    // Even when BOTH accounts are authorized members, never attach a replica
+    // belonging to a different account after the browser cookie changes.
+    await assert.rejects(auth(authInput(outsider.cookie, owner.id)));
     await db.workspaceMember.delete({ where: { workspaceId_userId: { workspaceId: workspace.id, userId: outsider.id } } });
-    await assert.rejects(auth(authInput(outsider.cookie)));
+    await assert.rejects(auth(authInput(outsider.cookie, outsider.id)));
     assert.equal((await request('/auth/logout', { cookie: owner.cookie, method: 'POST' })).status, 204);
     await assert.rejects(auth(authInput(owner.cookie)));
   } finally {
