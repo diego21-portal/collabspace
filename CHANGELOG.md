@@ -1,4 +1,10 @@
 # Changelog
+## 0.6.0 — candidato Comments & Version History
+- Comentarios privados de página, resolución/reapertura por autor u OWNER, límites y atribución de sesión.
+- Checkpoints explícitos e inmutables de revisiones persistidas, vista histórica de solo lectura, dos tablas y migración aditiva.
+- Reintento acotado de transacciones Serializable ante P2034; pruebas de concurrencia explícita y ejecución secuencial de suites de integración con base compartida.
+- Panel de revisión optativo, pruebas de API y E2E nuevas, sin cambios de dependencias, lockfile ni arquitectura CRDT/offline. Pendiente de CI.
+
 ## 0.5.0 — candidato Offline Drafts & Recovery
 - Copias CRDT optativas en IndexedDB, aislamiento lógico por cuenta/workspace/página, límites, commits y recuperación con fusión Yjs.
 - Pausa manual, edición de páginas colaborativas ya abiertas sin red, reconexión y distinción entre copia local y persistencia PostgreSQL.

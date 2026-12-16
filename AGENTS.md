@@ -33,3 +33,10 @@
 - El estado `Copia local guardada` exige commit IndexedDB; `Persistencia confirmada` exige confirmación PostgreSQL y sincronización, no se deben confundir. No reemplazar un Y.Doc por JSON ni reinicializar la historia CRDT durante recuperación.
 - Para pruebas locales, detener dev/start y ejecutar `pnpm test:e2e:pages`, que limpia y recompila; `pnpm test:e2e:pages:compiled` solo para una compilación comprobada. Conservar Node 26 y las pruebas anteriores; reportar fallos reales, sin forzar un resultado verde. CI sube traces de pruebas con datos ficticios si falla.
 - No publicar datos privados, mergear o etiquetar sin autorización. La aplicación no es una PWA completa y sigue limitada a loopback; no desplegar públicamente.
+
+## v0.6.0 — Comments & Version History
+- Base: main 5d74c840 de v0.5.0, PR #4 verde pero CI posterior al merge falló en test:api. Leer logs de la ejecución 49729074772 y docs/v0.6.0.md; no asumir que main está en verde.
+- Mantener Node 26.x, pnpm 10.28.2, lockfile y pruebas anteriores. Aplicar únicamente la migración aditiva 202612160001_review; conservar .env y datos.
+- Reintentar la transacción completa ante P2034 con máximo cinco intentos, sin bajar Serializable ni repetir efectos externos. Mantener las pruebas de concurrencia explícitas aunque las suites HTTP se ejecuten secuencialmente.
+- Comentarios e historial son operaciones REST autenticadas con scope de página/workspace; autor desde sesión, resolución por autor u OWNER. Checkpoints de JSON persistido, no de borradores ni contenido enviado por cliente; nunca sobrescribir el estado binario Yjs. Sin restauración destructiva ni comentarios offline.
+- Ejecutar clean:build, check, test:api, test:e2e y test:e2e:pages:compiled, además de audit; inspeccionar traces ante fallos, no aumentar timeouts a ciegas. No publicar/mergear/etiquetar sin autorización y CI verde.

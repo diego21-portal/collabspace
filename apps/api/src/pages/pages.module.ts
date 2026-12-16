@@ -9,6 +9,7 @@ import { Database } from '../database.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { emptyDocument, validateContent } from './content.js';
 import { digest, seed, snapshotDigest } from '../collaboration/state.js';
+import { retrySerializable } from '../transactions/retry.js';
 
 const metadata = { id: true, workspaceId: true, parentId: true, title: true, version: true, depth: true, collaborative: true, createdAt: true, updatedAt: true } as const;
 const fullPage = { ...metadata, content: true } as const;
@@ -48,7 +49,7 @@ class PagesService {
   }
   async create(userId: string, workspaceId: string, dto: CreatePageDto) {
     try {
-      return await this.db.$transaction(async tx => {
+      return await retrySerializable(() => this.db.$transaction(async tx => {
         const member = await tx.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } }, select: { userId: true } });
         if (!member) throw new NotFoundException('Espacio no encontrado');
         if (await tx.page.count({ where: { workspaceId } }) >= MAX_PAGES) throw new ConflictException('Máximo de 500 páginas por espacio');
@@ -57,7 +58,7 @@ class PagesService {
         const depth = parent ? parent.depth + 1 : 0;
         if (depth > 7) throw new BadRequestException('Máximo de 8 niveles');
         return tx.page.create({ data: { workspaceId, parentId: parent?.id ?? null, depth, title: dto.title, content: emptyDocument }, select: fullPage });
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2034', 'P2003'].includes(error.code)) throw new ConflictException('El árbol cambió. Volvé a intentarlo.');
       throw error;

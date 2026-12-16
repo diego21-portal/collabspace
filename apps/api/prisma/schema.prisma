@@ -22,6 +22,9 @@ model User {
   createdAt    DateTime          @default(now())
   sessions     Session[]
   memberships  WorkspaceMember[]
+  pageComments PageComment[] @relation("CommentAuthor")
+  resolvedComments PageComment[] @relation("CommentResolver")
+  pageVersions PageVersion[]
 }
 
 model Session {
@@ -70,6 +73,41 @@ model Page {
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   parent      Page?     @relation("PageTree", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
   children    Page[]    @relation("PageTree")
+  comments    PageComment[]
+  versions    PageVersion[]
   @@unique([workspaceId, id])
   @@index([workspaceId, parentId, createdAt])
+}
+
+model PageComment {
+  id           String    @id @default(uuid())
+  pageId       String
+  authorId     String?
+  authorName   String
+  body         String
+  createdAt    DateTime  @default(now())
+  resolvedAt   DateTime?
+  resolvedById String?
+  page         Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  author       User?     @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  resolvedBy   User?     @relation("CommentResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  @@index([pageId, createdAt, id])
+  @@index([authorId])
+  @@index([resolvedById])
+}
+
+model PageVersion {
+  id            String   @id @default(uuid())
+  pageId        String
+  authorId      String?
+  authorName    String
+  sourceVersion Int
+  label         String
+  title         String
+  content       Json
+  createdAt     DateTime @default(now())
+  page          Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  author        User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  @@unique([pageId, sourceVersion])
+  @@index([authorId])
 }
