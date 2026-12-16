@@ -88,6 +88,9 @@ test('offline draft: durable local edits, concurrent remote merge, recovery and 
   });
   await test.step('Edit with browser network disabled; server must not contain local edit', async () => {
     await page.getByRole('button', { name: 'Trabajar sin conexión', exact: true }).click();
+    // Wait for the authorization check and manual disconnect before cutting HTTP.
+    await expect(page.getByRole('button', { name: 'Volver a conectar', exact: true })).toBeEnabled({ timeout: 15_000 });
+    await expect(page.getByTestId('offline-mode')).toBeVisible();
     await context.setOffline(true);
     await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
     await expect(page.getByTestId('offline-mode')).toBeVisible();
@@ -112,6 +115,9 @@ test('offline draft: durable local edits, concurrent remote merge, recovery and 
   });
   await test.step('Recover committed local draft after closing the editing tab', async () => {
     await page.getByRole('button', { name: 'Trabajar sin conexión', exact: true }).click();
+    // Wait for the authorization check and manual disconnect before cutting HTTP.
+    await expect(page.getByRole('button', { name: 'Volver a conectar', exact: true })).toBeEnabled({ timeout: 15_000 });
+    await expect(page.getByTestId('offline-mode')).toBeVisible();
     await context.setOffline(true);
     await expect(page.getByTestId('offline-mode')).toBeVisible();
     await append(page, ' Recovered-C');
@@ -132,10 +138,24 @@ test('offline draft: durable local edits, concurrent remote merge, recovery and 
   await test.step('Revocation disables editing even with a local copy enabled', async () => {
     expect((await context.request.post(`${base}/auth/logout`, opts)).status()).toBe(204);
     expect((await context.request.get(endpoint, { timeout: 5000 })).status()).toBe(401);
+    // The socket closing alone is not sufficient: the client must learn that
+    // access was revoked, not merely that it is temporarily disconnected.
+    await expect(restored.getByRole('alert').filter({ hasText: 'Acceso revocado o sesión vencida.' })).toBeVisible({ timeout: 15_000 });
     await expect(editorFor(restored)).toHaveAttribute('contenteditable', 'false', { timeout: 15_000 });
     await expect(editorFor(restored)).toHaveAttribute('aria-readonly', 'true');
     await expect(editorFor(restored)).not.toBeEditable();
     await expect(restored.getByRole('button', { name: 'Trabajar sin conexión', exact: true })).toHaveCount(0);
+    await expect(restored.getByRole('button', { name: 'Negrita', exact: true })).toBeDisabled();
+    // Losing the network after known revocation must not re-enable cached editing.
+    try {
+      await context.setOffline(true);
+      await expect.poll(() => restored.evaluate(() => navigator.onLine)).toBe(false);
+      await expect(editorFor(restored)).toHaveAttribute('contenteditable', 'false');
+      await expect(editorFor(restored)).toHaveAttribute('aria-readonly', 'true');
+      await expect(editorFor(restored)).not.toBeEditable();
+      await expect(restored.getByTestId('offline-mode')).toHaveCount(0);
+      await expect(restored.getByRole('button', { name: 'Volver a conectar', exact: true })).toHaveCount(0);
+    } finally { await context.setOffline(false); }
   });
   await restored.close({ runBeforeUnload: false });
   await remote.close({ runBeforeUnload: false });

@@ -69,7 +69,7 @@ function DocumentEditor({ room, online }: { room: Room; online: boolean }) {
 }
 
 type CacheStatus = 'off' | 'opening' | 'pending' | 'saved' | 'error';
-type OfflineActions = { enable: () => Promise<void>; pause: () => void; resume: () => Promise<void>; retry: () => void };
+type OfflineActions = { enable: () => Promise<void>; pause: () => Promise<void>; resume: () => Promise<void>; retry: () => void };
 const isAccessDenied = (error: unknown) => error instanceof ApiError && [401, 403, 404].includes(error.status);
 function readApi<T>(path: string) { return api<T>(path, 'GET', undefined, AbortSignal.timeout(8000)); }
 
@@ -85,6 +85,7 @@ export function CollaborativeEditor({ initial, endpoint, onDirty }: { initial: P
   const [cacheStatus, setCacheStatus] = useState<CacheStatus>('off');
   const [cacheError, setCacheError] = useState('');
   const [paused, setPaused] = useState(false);
+  const [pausePending, setPausePending] = useState(false);
   const [networkOffline, setNetworkOffline] = useState(false);
   const [revoked, setRevoked] = useState(false);
   const actions = useRef<OfflineActions | null>(null);
@@ -97,6 +98,7 @@ export function CollaborativeEditor({ initial, endpoint, onDirty }: { initial: P
     let running = false;
     let synchronized = false;
     let manualPause = false;
+    let pausing = false;
     let accessLost = false;
     let cacheActive = false;
     let cacheFailed = false;
@@ -215,13 +217,20 @@ export function CollaborativeEditor({ initial, endpoint, onDirty }: { initial: P
     async function verify() {
       if (!alive || accessLost || !doc || !navigator.onLine || running) return;
       if (retryConnection && !manualPause) { void reconnect(); return; }
-      // While deliberately offline but HTTP is reachable, detect revoked access
-      // without claiming that the disconnected Yjs replica is synchronized.
-      if (!synchronized && !manualPause) return;
+      // Authorization and WebSocket synchronization are independent. A server
+      // can close a revoked socket without delivering an authentication error.
+      // Keep checking HTTP access whenever the network is available, even
+      // during disconnection or manual pause. Do not confirm remote durability
+      // until the replica has actually synchronized again.
       running = true;
       const captured = generation;
       try {
-        if (cacheActive || manualPause) await requireIdentity();
+        if (cacheActive || manualPause || !synchronized) await requireIdentity();
+        if (!alive || accessLost || !navigator.onLine) return;
+        if (!synchronized || manualPause) {
+          await readApi<Durable>(`${endpoint}/collaboration`);
+          return;
+        }
         const [saved, hash] = await Promise.all([readApi<Durable>(`${endpoint}/collaboration`), localDigest(doc)]);
         if (!alive || accessLost || captured !== generation || !synchronized || manualPause || !navigator.onLine) return;
         setDurable(saved); setError('');
@@ -270,9 +279,22 @@ export function CollaborativeEditor({ initial, endpoint, onDirty }: { initial: P
       provider = hp;
       actions.current = {
         enable: enableCache,
-        pause: () => {
-          if (!alive || accessLost || !cacheActive || cacheFailed || writing || savedGeneration !== generation) return;
-          manualPause = true; retryConnection = false; setPaused(true); disconnect();
+        pause: async () => {
+          if (!alive || accessLost || !synchronized || !navigator.onLine || pausing || !cacheActive || cacheFailed || writing || savedGeneration !== generation) return;
+          pausing = true; setPausePending(true);
+          try {
+            // An explicit transition to offline mode requires fresh authorization.
+            await requireIdentity();
+            await readApi<Durable>(`${endpoint}/collaboration`);
+            if (!alive || accessLost || !synchronized || !navigator.onLine || !cacheActive || cacheFailed || writing || savedGeneration !== generation) return;
+            manualPause = true; retryConnection = false; setPaused(true); disconnect();
+          } catch (e) {
+            if (isAccessDenied(e)) denyAccess();
+            else if (alive && !accessLost) setError(describe(e));
+          } finally {
+            pausing = false;
+            if (alive) setPausePending(false);
+          }
         },
         resume: async () => {
           if (!alive || accessLost || !navigator.onLine) return;
@@ -304,7 +326,7 @@ export function CollaborativeEditor({ initial, endpoint, onDirty }: { initial: P
       <div><strong>Modo offline</strong><p role="status" data-testid="local-durability">{localLabel}</p></div>
       {offlineEditing && <p data-testid="offline-mode">Edición local · pendiente de sincronizar</p>}
       {!enabled && <button className="workspace-secondary" disabled={!online || cacheStatus === 'opening'} onClick={() => void actions.current?.enable()}>Habilitar y recuperar borrador local</button>}
-      {enabled && !paused && !networkOffline && !revoked && <button className="workspace-secondary" disabled={cacheStatus !== 'saved'} onClick={() => actions.current?.pause()}>Trabajar sin conexión</button>}
+      {enabled && online && <button className="workspace-secondary" disabled={cacheStatus !== 'saved' || pausePending} onClick={() => void actions.current?.pause()}>Trabajar sin conexión</button>}
       {enabled && paused && !revoked && <button className="workspace-secondary" disabled={networkOffline} onClick={() => void actions.current?.resume()}>Volver a conectar</button>}
       {enabled && cacheStatus === 'error' && !revoked && <button className="workspace-secondary" onClick={() => actions.current?.retry()}>Reintentar guardado local</button>}
       {cacheError && <p role="alert" className="workspace-error">{cacheError}</p>}
