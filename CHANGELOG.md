@@ -1,4 +1,10 @@
 # Changelog
+## 0.7.0 — candidato Collaborative Kanban
+- Tablero privado por workspace, tres estados, prioridades, descripción y asignación a membresías existentes.
+- CRUD REST con control optimista por tarea, reintentos Serializable existentes y FK compuesta para limpiar asignaciones al revocar membresía.
+- Arrastre entre columnas, botones accesibles, actualización manual y polling; pruebas de concurrencia, aislamiento y navegador.
+- Migración aditiva, sin cambios en dependencias, CRDT, IndexedDB ni workflow CI; pendiente de validación integral.
+
 ## 0.6.0 — candidato Comments & Version History
 - Comentarios privados de página, resolución/reapertura por autor u OWNER, límites y atribución de sesión.
 - Checkpoints explícitos e inmutables de revisiones persistidas, vista histórica de solo lectura, dos tablas y migración aditiva.

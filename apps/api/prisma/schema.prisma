@@ -25,6 +25,7 @@ model User {
   pageComments PageComment[] @relation("CommentAuthor")
   resolvedComments PageComment[] @relation("CommentResolver")
   pageVersions PageVersion[]
+  createdTasks KanbanTask[]
 }
 
 model Session {
@@ -44,6 +45,7 @@ model Workspace {
   createdAt   DateTime          @default(now())
   memberships WorkspaceMember[]
   pages       Page[]
+  tasks       KanbanTask[]
 }
 
 model WorkspaceMember {
@@ -53,6 +55,7 @@ model WorkspaceMember {
   joinedAt    DateTime      @default(now())
   workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedTasks KanbanTask[]
   @@id([workspaceId, userId])
   @@index([userId])
 }
@@ -110,4 +113,37 @@ model PageVersion {
   author        User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
   @@unique([pageId, sourceVersion])
   @@index([authorId])
+}
+
+enum KanbanStatus {
+  TODO
+  DOING
+  DONE
+}
+
+enum KanbanPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model KanbanTask {
+  id                  String         @id @default(uuid())
+  workspaceId         String
+  title               String
+  description         String         @default("")
+  status              KanbanStatus   @default(TODO)
+  priority            KanbanPriority @default(MEDIUM)
+  creatorId           String?
+  assigneeWorkspaceId String?
+  assigneeId          String?
+  version             Int            @default(1)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  workspace           Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator             User?          @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  assignee            WorkspaceMember? @relation(fields: [assigneeWorkspaceId, assigneeId], references: [workspaceId, userId], onDelete: SetNull)
+  @@index([workspaceId, status, createdAt, id])
+  @@index([creatorId])
+  @@index([assigneeWorkspaceId, assigneeId])
 }

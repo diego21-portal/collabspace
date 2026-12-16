@@ -1,6 +1,6 @@
-# CollabSpace — v0.6.0 candidate
+# CollabSpace — v0.7.0 candidate
 
-Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión.
+Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas.
 
 ## Windows / PowerShell
 
@@ -24,7 +24,7 @@ pnpm dev
 - `http://127.0.0.1:3001/api/health`: API. Swagger `/docs`.
 - `ws://127.0.0.1:1235/api/collaboration`: sala privada. `ws://127.0.0.1:1234`: laboratorio.
 
-Usar 127.0.0.1 (no localhost), datos ficticios, una instancia. No ejecutar `docker compose down -v` o `prisma migrate reset`. v0.6.0 añade dos tablas mediante una migración aditiva, sin nuevas dependencias. El título y el borrado de páginas convertidas quedan bloqueados en este corte; conservar el modo REST si se requiere esa operación.
+Usar 127.0.0.1 (no localhost), datos ficticios, una instancia. No ejecutar `docker compose down -v` o `prisma migrate reset`. v0.6.0 añadió comentarios y versiones; v0.7.0 añade KanbanTask mediante otra migración aditiva, sin nuevas dependencias. El título y el borrado de páginas convertidas quedan bloqueados en este corte; conservar el modo REST si se requiere esa operación.
 
 ## Validación
 Con base de pruebas activa y servidores detenidos:
@@ -51,9 +51,14 @@ El lockfile de v0.4.0 se conserva. CI usa `--frozen-lockfile` y Node 26. Para ev
 ## Comentarios e historial (v0.6.0)
 Abrí una página REST o colaborativa y seleccioná **Abrir revisión**. Publicá comentarios, resolvé o reabrí los propios (OWNER puede moderar todos), y creá una versión de la última revisión persistida. Las versiones son checkpoints explícitos: no copian borradores locales ni sobrescriben la historia Yjs. Para ver cambios de otros participantes usá **Actualizar revisión**. Comentarios e historial requieren API disponible; no se almacenan en IndexedDB. Al eliminar una página REST, se eliminan sus comentarios y versiones por cascada. No hay restauración destructiva, anclajes en texto ni menciones en este corte.
 
-La CI del merge de v0.5.0 falló en `test:api` por un conflicto de serialización. v0.6.0 reintenta P2034 hasta cinco intentos totales; conserva Serializable y el límite de páginas. Las suites HTTP se ejecutan secuencialmente por compartir una base y recursos de hashing; las pruebas de concurrencia explícita se mantienen y se amplían. La CI nueva aún debe confirmar el resultado.
+La CI del merge de v0.5.0 falló en `test:api` por un conflicto de serialización. v0.6.0 reintenta P2034 y conflictos PostgreSQL 40001/40P01 (incluido el driver adapter) hasta cinco intentos totales; conserva Serializable y el límite de páginas. Las suites HTTP se ejecutan secuencialmente por compartir una base y recursos de hashing; las pruebas de concurrencia explícita se mantienen y se amplían. El PR #5 y la CI del merge c479282f pasaron tras corregir la clasificación de errores y usar PostgreSQL desde ECR Public.
+
+## Kanban (v0.7.0)
+Desde un workspace, abrí **Tablero Kanban**. Creá tareas, asigná responsables que ya sean miembros, elegí prioridad y mové tarjetas por arrastre o botones. Las columnas Pendiente, En curso y Terminada son fijas; el orden dentro de cada columna es por creación. La edición y eliminación requieren la revisión actual; ante HTTP 409 conservá tu borrador y abrí la tarjeta actualizada. El tablero consulta al servidor cada cuatro segundos y ofrece actualización manual. No usa CRDT ni IndexedDB; requiere conexión. El creador o OWNER puede eliminar tareas. No hay invitaciones nuevas, tableros múltiples ni columnas personalizadas en este corte.
 
 ## Documentación
+- [v0.7.0: contrato y validación](docs/v0.7.0.md)
+- [ADR 0009: Kanban REST y OCC](docs/adr/0009-kanban.md)
 - [v0.6.0: alcance, pruebas y límites](docs/v0.6.0.md)
 - [ADR 0008: comentarios y checkpoints](docs/adr/0008-review-history.md)
 - [v0.5.0: alcance, pruebas y límites](docs/v0.5.0.md)
