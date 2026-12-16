@@ -46,35 +46,39 @@ export function KanbanBoard({ workspaceId }: { workspaceId: string }) {
   const [editing, setEditing] = useState<Task | null>(null);
   const mutating = useRef(false);
   const reading = useRef<AbortController | null>(null);
-  const epoch = useRef(0);
   const mounted = useRef(false);
   const refresh = useCallback(async () => {
     if (!mounted.current || mutating.current || reading.current) return;
     const controller = new AbortController();
     reading.current = controller;
-    const generation = epoch.current;
+    // Only the currently registered request may publish its result.
+    const isCurrent = () => mounted.current && reading.current === controller;
     try {
       const result = await api<Board>(endpoint, 'GET', undefined, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]));
-      if (mounted.current && generation === epoch.current) { setBoard(result); setLoadError(''); }
+      if (isCurrent()) { setBoard(result); setLoadError(''); }
     } catch (error) {
-      if (mounted.current && generation === epoch.current) {
+      if (isCurrent()) {
         setLoadError(describe(error));
         if (denied(error)) { setBoard(null); setEditing(null); }
       }
     } finally {
-      if (reading.current === controller) reading.current = null;
-      if (mounted.current && generation === epoch.current) setLoading(false);
+      if (isCurrent()) { reading.current = null; setLoading(false); }
     }
   }, [endpoint]);
   useEffect(() => {
     mounted.current = true;
-    void refresh();
+    // Start the first read in a cancellable callback, not in the effect body.
+    const initial = setTimeout(() => void refresh(), 0);
     const timer = setInterval(() => void refresh(), 4000);
-    return () => { mounted.current = false; epoch.current++; clearInterval(timer); reading.current?.abort(); reading.current = null; };
+    return () => {
+      mounted.current = false;
+      clearTimeout(initial); clearInterval(timer);
+      reading.current?.abort(); reading.current = null;
+    };
   }, [refresh]);
   async function change(operation: () => Promise<void>) {
     if (!board || loadError || mutating.current) return false;
-    mutating.current = true; epoch.current++; reading.current?.abort(); reading.current = null; setBusy(true); setActionError('');
+    mutating.current = true; reading.current?.abort(); reading.current = null; setBusy(true); setActionError('');
     try { await operation(); return true; }
     catch (error) {
       if (mounted.current) {
