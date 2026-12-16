@@ -29,14 +29,18 @@ export function createPrivateServer(db: Database, port = PRIVATE_PORT) {
         socket.destroy(); return Promise.reject(); // Empty rejection stops Hocuspocus upgrade without throwing from Node's event handler.
       }
     },
-    async onAuthenticate({ documentName, requestHeaders }) {
+    async onAuthenticate({ documentName, requestHeaders, token: claimedAccountId }) {
       if (!uuid.test(documentName) || requestHeaders.get('origin') !== ORIGIN) return denied();
       // Host-only HttpOnly cookie; ports do not scope cookies. The WS path is under /api.
       const cookie = requestHeaders.get('cookie') ?? '';
       const tokens = cookie.split(';').map(part => part.trim()).filter(part => part.startsWith(`${COOKIE}=`));
       const token = tokens.length === 1 ? tokens[0].slice(COOKIE.length + 1) : '';
       if (!/^[a-f0-9]{64}$/.test(token)) return denied();
-      return authorize(createHash('sha256').update(token).digest('hex'), documentName);
+      const context = await authorize(createHash('sha256').update(token).digest('hex'), documentName);
+      // The provider token is a public account identifier, NOT an authentication
+      // credential. Bind this replica to the cookie-authenticated identity.
+      if (claimedAccountId !== context.userId) return denied();
+      return context;
     },
     async connected({ context, socketId, documentName }) {
       active.set(`${socketId}:${documentName}`, context);

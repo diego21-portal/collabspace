@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { WorkspaceDashboard } from './workspace-dashboard';
+import { OfflinePrivacy } from './offline-privacy';
 import './workspaces.css';
 
 export default function WorkspacesPage() {
@@ -9,11 +10,11 @@ export default function WorkspacesPage() {
       <p className="section-label">GENERAL</p>
       <span className="workspace-active">▦ Mis espacios</span>
       <Link href="/">↗ Laboratorio CRDT (público local)</Link>
-      <div className="side-note">v0.3.0 · Pages & Editor<br/>Entorno de desarrollo local</div>
+      <div className="side-note">v0.5.0 · Offline drafts<br/>Entorno de desarrollo local</div>
     </aside>
     <main className="workspace-main">
       <header className="workspace-top"><span>CollabSpace / Workspaces</span><span className="tag">Local · PostgreSQL</span></header>
-      <div className="workspace-content"><WorkspaceDashboard /></div>
+      <div className="workspace-content"><WorkspaceDashboard /><OfflinePrivacy /></div>
     </main>
   </div>;
 }

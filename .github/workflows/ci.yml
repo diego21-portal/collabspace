@@ -38,4 +38,12 @@ jobs:
       - run: pnpm test:api
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
-      - run: pnpm test:e2e:pages
+      # pnpm check already compiled this clean checkout; never reuse a local build.
+      - run: pnpm test:e2e:pages:compiled
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failure-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3
