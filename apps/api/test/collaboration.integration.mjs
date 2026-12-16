@@ -38,9 +38,12 @@ test('atomic conversion, binary round trip, no REST overwrite, authorization and
     assert.equal((await activate(undefined, 2)).status, 401);
     assert.equal((await activate(outsider.cookie, 2)).status, 404);
     assert.equal((await activate(owner.cookie, 1)).status, 409);
-    const converted = await activate(owner.cookie, 2); assert.equal(converted.status, 201);
+    const converted = await activate(owner.cookie, 2);
+    assert.equal(converted.status, 201, `Activation failed: ${await converted.clone().text()}`);
     const after = await converted.json(); assert.equal(after.collaborative, true); assert.equal(after.version, 3); assert.deepEqual(after.content, legacy.content);
-    const repeated = await activate(owner.cookie, 2); assert.equal(repeated.status, 201); assert.equal((await repeated.json()).version, 3);
+    const repeated = await activate(owner.cookie, 2);
+    assert.equal(repeated.status, 201, `Repeated activation failed: ${await repeated.clone().text()}`);
+    assert.equal((await repeated.json()).version, 3);
     const stored = await db.page.findUniqueOrThrow({ where: { id: page.id } });
     assert.ok(stored.yState.byteLength > 0);
     const status = await request(`${path}/collaboration`, { cookie: owner.cookie }); assert.equal(status.status, 200);

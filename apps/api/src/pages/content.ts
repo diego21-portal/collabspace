@@ -37,7 +37,12 @@ export function validateContent(value: unknown): Prisma.InputJsonObject {
     if ('marks' in node) {
       if (!Array.isArray(node.marks) || node.marks.length > 5) invalid();
       for (const mark of node.marks) {
-        if (!record(mark) || typeof mark.type !== 'string' || !allowedMarks.has(mark.type) || Object.keys(mark).some(key => key !== 'type')) invalid();
+        if (!record(mark) || typeof mark.type !== 'string' || !allowedMarks.has(mark.type)) invalid();
+        if (Object.keys(mark).some(key => key !== 'type' && key !== 'attrs')) invalid();
+        // y-tiptap may serialize attribute-free marks with attrs: {} (upstream #8615).
+        // Only the empty object is equivalent to no attributes in our schema.
+        // Keep rejecting arbitrary attributes instead of silently stripping them.
+        if ('attrs' in mark && (!record(mark.attrs) || Object.keys(mark.attrs).length !== 0)) invalid();
       }
     }
     if ('content' in node) {
