@@ -28,10 +28,26 @@ function DocumentEditor({ room, online }: { room: Room; online: boolean }) {
     ],
     immediatelyRender: false,
     editable: online,
-    editorProps: { attributes: { class: 'document-surface', role: 'textbox', 'aria-label': 'Contenido colaborativo', 'aria-multiline': 'true' } },
+    editorProps: { attributes: { class: 'document-surface', role: 'textbox', 'aria-label': 'Contenido colaborativo', 'aria-multiline': 'true', 'aria-readonly': String(!online), } },
   });
   const active = useEditorState({ editor, selector: ({ editor: e }) => e ? { bold: e.isActive('bold'), italic: e.isActive('italic'), underline: e.isActive('underline'), strike: e.isActive('strike') } : null });
-  useEffect(() => { if (editor && !editor.isDestroyed) editor.setEditable(online); }, [editor, online]);
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+
+    editor.setOptions({
+      editable: online,
+      editorProps: {
+        ...editor.options.editorProps,
+        attributes: {
+          class: 'document-surface',
+          role: 'textbox',
+          'aria-label': 'Contenido colaborativo',
+          'aria-multiline': 'true',
+          'aria-readonly': String(!online),
+        },
+      },
+    });
+  }, [editor, online]);
   const disabled = !editor || !online;
   return <>
     <div className="editor-toolbar" aria-label="Formato colaborativo">
