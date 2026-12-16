@@ -4,7 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import type { Prisma } from '../generated/prisma/client.js';
 
 // Match the browser's extensions. No links, external assets or arbitrary HTML.
-const schema = getSchema([StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } })]);
+export const documentSchema = getSchema([StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } })]);
 export const emptyDocument = { type: 'doc', content: [{ type: 'paragraph' }] };
 export const MAX_CONTENT_BYTES = 64 * 1024;
 const allowedMarks = new Set(['bold', 'italic', 'strike', 'code', 'underline']);
@@ -48,7 +48,7 @@ export function validateContent(value: unknown): Prisma.InputJsonObject {
   visit(value, 0);
   if (Buffer.byteLength(JSON.stringify(value), 'utf8') > MAX_CONTENT_BYTES) throw new BadRequestException('Documento supera 64 KiB');
   try {
-    const doc = schema.nodeFromJSON(value);
+    const doc = documentSchema.nodeFromJSON(value);
     doc.check(); // Verifies actual ProseMirror grammar, not just allowed names.
     return doc.toJSON() as Prisma.InputJsonObject;
   } catch { return invalid(); }

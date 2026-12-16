@@ -1,6 +1,6 @@
 {
   "name": "@collabspace/web",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 3000",
@@ -18,7 +18,10 @@
     "@tiptap/core": "3.31.3",
     "@tiptap/react": "3.31.3",
     "@tiptap/pm": "3.31.3",
-    "@tiptap/starter-kit": "3.31.3"
+    "@tiptap/starter-kit": "3.31.3",
+    "@tiptap/extension-collaboration": "3.31.3",
+    "@tiptap/extension-collaboration-caret": "3.31.3",
+    "@tiptap/y-tiptap": "3.0.9"
   },
   "devDependencies": {
     "typescript": "5.9.3",

@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '26'
       - run: npm install -g pnpm@10.28.2
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate

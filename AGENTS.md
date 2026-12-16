@@ -8,7 +8,7 @@
 - Antes del primer commit: verificar versiones y peer dependencies, generar pnpm-lock.yaml, ejecutar pnpm audit y pruebas; documentar fallos.
 
 ## v0.2.0
-- Leer docs/v0.2.0.md y docs/adr/0004-identity-sessions.md. API y PostgreSQL deben permanecer locales. Node 24 LTS, pnpm 10.28.2.
+- Leer docs/v0.2.0.md y docs/adr/0004-identity-sessions.md. API y PostgreSQL deben permanecer locales. Node 26.x en v0.4.0, pnpm 10.28.2.
 - No ampliar el laboratorio CRDT a documentos de usuarios hasta autorización por documento y persistencia durable.
 - Ejecutar pnpm check, pnpm test:api y pnpm test:e2e; generar y versionar lockfile real. No borrar volúmenes ni sobrescribir .env.
 
@@ -16,5 +16,11 @@
 - Leer docs/v0.3.0.md y docs/adr/0005-page-storage.md. Conservar auth, sesiones, membresías y laboratorio v0.1.0 sin cambios de seguridad.
 - Las páginas privadas usan REST, JSONB y control optimista por versión; no conectar su contenido al WebSocket anónimo. OWNER y MEMBER pueden leer y editar dentro de su propio espacio.
 - No cambiar padres existentes ni permitir eliminaciones recursivas; validar ámbito de workspace, esquema ProseMirror, tamaño y profundidad. Mantener extensiones Tiptap alineadas entre API y web.
-- Validar Node 24 LTS y pnpm 10.28.2 antes de instalar; no desactivar engine-strict. Generar lockfile real y aplicar solo migraciones nuevas; preservar .env y volúmenes.
+- Validar Node 26.x y pnpm 10.28.2 antes de instalar; no desactivar engine-strict. Generar lockfile real y aplicar solo migraciones nuevas; preservar .env y volúmenes.
 - Ejecutar pnpm check, pnpm test:api, pnpm test:e2e y pnpm test:e2e:pages en una base de pruebas. Documentar resultados reales y revisar diff antes de abrir PR. No crear tag/release hasta CI y merge autorizado.
+
+## v0.4.0 — Real-time collaboration
+- Leer docs/v0.4.0.md y docs/adr/0006-collaborative-state.md. Node 26.x, CI en 26, pnpm 10.28.2; no relajar engines.
+- El laboratorio anónimo permanece separado. Para páginas convertidas Yjs BYTEA es la fuente de verdad y JSONB es proyección. No habilitar REST PATCH/DELETE de contenido colaborativo.
+- Conservar documentos existentes y .env; no reiniciar destructivamente la base. Validar migración, snapshots, aislamiento, revocación, reconexión y guardado durable.
+- Ejecutar check, test:api, test:e2e, test:e2e:pages, audit y prueba manual de reinicio. Reportar resultados reales antes del PR/tag. No desplegar a Internet.
