@@ -52,3 +52,10 @@
 - Pizarra privada independiente, grafo JSONB validado, revisión 0 virtual y CAS de snapshot completo. No reutilizar Yjs de documentos ni guardar borradores offline. Reutilizar retrySerializable y clasificador del adaptador pg.
 - No habilitar HTML arbitrario, enlaces externos ni carga de archivos en el grafo. Verificar pertenencia y cuenta esperada; el ID del visor no sustituye la cookie. Mantener límites de nodos, aristas y coordenadas.
 - Probar primera escritura concurrente, CAS, revocación, persistencia, errores del grafo y UI. No cambiar reglas ESLint ni ampliar timeouts para ocultar fallos. Usar selectores de alerta inequívocos y conservar las pruebas anteriores. No publicar ni mergear sin CI verde.
+
+## v0.9.0 — Global Search, Files & Exports
+- Base main 32746dae, PR #7 y CI main 49943201348 verdes. Conservar Node 26, pnpm 10.28.2, ECR, lockfile y migraciones anteriores. Leer docs/v0.9.0.md y ADR 0011.
+- Toda búsqueda limita resultados a membresías comprobadas en SQL parametrizado. Consultar solo texto persistido; no indexar borradores, Yjs binario, secretos, historial o bytes de archivos. No interpolar SQL ni usar $queryRawUnsafe.
+- Binarios privados inmutables de hasta 2 MiB, cuota de 20 archivos/20 MiB por espacio dentro de Serializable. Descarga autenticada como attachment octet-stream, sin inline ni rutas de filesystem. El nombre/extensión no certifican seguridad; no desplegar públicamente sin hardening y análisis de archivos.
+- La cuenta esperada no sustituye la cookie; aplicar scope y rol en cada operación, exportación JSON sin estado binario. No repetir automáticamente mutaciones cuyo resultado sea desconocido. Conservar .env y volúmenes; migración aditiva 202612170002_files.
+- Ejecutar validación Prisma, unitarias, integración con carrera de cuota, check y todas las E2E. No desactivar lint, bajar aislamiento, modificar pruebas previas ni etiquetar antes de CI de PR y main verdes. Reportar únicamente evidencias reales.

@@ -1,6 +1,6 @@
-# CollabSpace — v0.8.0 candidate
+# CollabSpace — v0.9.0 candidate
 
-Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas. v0.8.0 añade una pizarra privada con nodos, conexiones y guardado explícito de revisiones.
+Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas. v0.8.0 añade una pizarra privada con nodos, conexiones y guardado explícito de revisiones. v0.9.0 incorpora búsqueda global de recursos persistidos, archivos privados y exportación JSON.
 
 ## Windows / PowerShell
 
@@ -59,7 +59,16 @@ Desde un workspace, abrí **Tablero Kanban**. Creá tareas, asigná responsables
 ## Pizarra interactiva (v0.8.0)
 Abrí **Pizarra interactiva** desde un espacio. Agregá notas, procesos o decisiones, conectá pares de nodos, movelos por arrastre o botones y guardá el grafo. El lienzo SVG es de 1000 × 600 unidades. La API valida 60 nodos y 120 conexiones como máximo. El tablero consulta cada cinco segundos sin reemplazar un borrador; si otra sesión guarda primero, el servidor responde 409. Descartá el borrador explícitamente para abrir la última revisión; no hay fusión automática. Los cambios solo están en memoria hasta guardar; no hay almacenamiento offline. Se utiliza una tabla nueva con migración aditiva, sin dependencias adicionales. No se reutilizan las salas Yjs de documentos.
 
+## Búsqueda, archivos y exportaciones (v0.9.0)
+Desde **Mis espacios** o el menú de páginas, abrí **Búsqueda global**. Busca por título y texto persistido de documentos, descripción de tareas, etiquetas de nodos y nombres de archivos en tus 100 espacios más recientes (máximo 50 resultados). Los resultados de documentos abren la página exacta; tareas, nodos y archivos abren su herramienta. Exportá JSON de una página o pizarra persistida desde un resultado. No incluye borradores, binarios Yjs, comentarios, historial ni contenido de archivos.
+
+Desde **Archivos del espacio**, subí un archivo de 1 byte a 2 MiB con nombre ASCII y extensión permitida, descargalo o eliminalo si sos su autor u OWNER. Máximo 20 archivos y 20 MiB por workspace. Binarios privados e inmutables en BYTEA; descarga `attachment` sin vista previa, hash SHA-256, sin enlaces públicos ni antivirus. Los nombres no son únicos. Actualizá manualmente si otros participantes modifican la lista. Si se pierde la respuesta de una carga, revisá la lista antes de reintentar. Usar datos ficticios y archivos de confianza; no es almacenamiento de producción ni un backup.
+
+La CI de main v0.8.0 (49943201348) y la del PR #7 (49942740488) pasaron. v0.9.0 requiere aplicar la migración aditiva 202612170002_files y validar la nueva integración HTTP y E2E; no cambia lockfile, Compose ni ECR.
+
 ## Documentación
+- [v0.9.0: contrato y aceptación](docs/v0.9.0.md)
+- [ADR 0011: búsqueda y archivos](docs/adr/0011-search-files.md)
 - [v0.8.0: contrato y validación](docs/v0.8.0.md)
 - [ADR 0010: pizarra SVG, REST y OCC](docs/adr/0010-whiteboard.md)
 - [v0.7.0: contrato y validación](docs/v0.7.0.md)

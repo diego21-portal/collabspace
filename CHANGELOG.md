@@ -1,4 +1,10 @@
 # Changelog
+## 0.9.0 — candidato Global Search, Files & Exports
+- Búsqueda transversal a membresías mediante FTS PostgreSQL y coincidencia literal de títulos/nombres; texto de páginas persistidas, tareas, nodos y nombres de archivo.
+- Archivos privados BYTEA, multipart limitado, cuotas transaccionales, SHA-256, descargas attachment y eliminación por autor u OWNER.
+- Exportación JSON de páginas/pizarras persistidas y enlace directo a documentos.
+- Migración aditiva, pruebas de política, API y E2E; sin nuevas dependencias ni cambios al workflow ECR. Validación integral pendiente.
+
 ## 0.8.0 — candidato Whiteboard & Interactive Diagrams
 - Pizarra SVG privada por espacio con nodos, flechas dirigidas, arrastre, controles alternativos y etiquetas editables.
 - Validación estricta del grafo, guardado explícito mediante revisión optimista, polling que conserva borradores y verificación de identidad de sesión.

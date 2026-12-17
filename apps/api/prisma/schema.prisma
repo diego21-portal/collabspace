@@ -26,6 +26,7 @@ model User {
   resolvedComments PageComment[] @relation("CommentResolver")
   pageVersions PageVersion[]
   createdTasks KanbanTask[]
+  uploadedFiles WorkspaceFile[]
 }
 
 model Session {
@@ -47,6 +48,7 @@ model Workspace {
   pages       Page[]
   tasks       KanbanTask[]
   whiteboard  Whiteboard?
+  files       WorkspaceFile[]
 }
 
 model WorkspaceMember {
@@ -155,4 +157,19 @@ model Whiteboard {
   version     Int       @default(1)
   updatedAt   DateTime  @updatedAt
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model WorkspaceFile {
+  id          String    @id @default(uuid())
+  workspaceId String
+  uploaderId  String?
+  name        String
+  size        Int
+  sha256      String
+  data        Bytes
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  uploader    User?     @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
+  @@index([workspaceId, createdAt, id])
+  @@index([uploaderId])
 }
