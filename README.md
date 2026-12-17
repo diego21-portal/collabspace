@@ -1,6 +1,6 @@
-# CollabSpace — v0.7.0 candidate
+# CollabSpace — v0.8.0 candidate
 
-Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas.
+Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas. v0.8.0 añade una pizarra privada con nodos, conexiones y guardado explícito de revisiones.
 
 ## Windows / PowerShell
 
@@ -56,7 +56,12 @@ La CI del merge de v0.5.0 falló en `test:api` por un conflicto de serializació
 ## Kanban (v0.7.0)
 Desde un workspace, abrí **Tablero Kanban**. Creá tareas, asigná responsables que ya sean miembros, elegí prioridad y mové tarjetas por arrastre o botones. Las columnas Pendiente, En curso y Terminada son fijas; el orden dentro de cada columna es por creación. La edición y eliminación requieren la revisión actual; ante HTTP 409 conservá tu borrador y abrí la tarjeta actualizada. El tablero consulta al servidor cada cuatro segundos y ofrece actualización manual. No usa CRDT ni IndexedDB; requiere conexión. El creador o OWNER puede eliminar tareas. No hay invitaciones nuevas, tableros múltiples ni columnas personalizadas en este corte.
 
+## Pizarra interactiva (v0.8.0)
+Abrí **Pizarra interactiva** desde un espacio. Agregá notas, procesos o decisiones, conectá pares de nodos, movelos por arrastre o botones y guardá el grafo. El lienzo SVG es de 1000 × 600 unidades. La API valida 60 nodos y 120 conexiones como máximo. El tablero consulta cada cinco segundos sin reemplazar un borrador; si otra sesión guarda primero, el servidor responde 409. Descartá el borrador explícitamente para abrir la última revisión; no hay fusión automática. Los cambios solo están en memoria hasta guardar; no hay almacenamiento offline. Se utiliza una tabla nueva con migración aditiva, sin dependencias adicionales. No se reutilizan las salas Yjs de documentos.
+
 ## Documentación
+- [v0.8.0: contrato y validación](docs/v0.8.0.md)
+- [ADR 0010: pizarra SVG, REST y OCC](docs/adr/0010-whiteboard.md)
 - [v0.7.0: contrato y validación](docs/v0.7.0.md)
 - [ADR 0009: Kanban REST y OCC](docs/adr/0009-kanban.md)
 - [v0.6.0: alcance, pruebas y límites](docs/v0.6.0.md)

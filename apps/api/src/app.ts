@@ -12,13 +12,14 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
 import { PagesModule } from './pages/pages.module.js';
 import { ReviewModule } from './review/review.module.js';
 import { KanbanModule } from './kanban/kanban.module.js';
+import { WhiteboardModule } from './whiteboard/whiteboard.module.js';
 
 @Controller('health')
 class HealthController {
   constructor(private readonly db: Database) {}
   @Get() async health() { await this.db.$queryRaw`SELECT 1`; return { status: 'ok', database: 'ok' }; }
 }
-@Module({ imports: [DatabaseModule, AuthModule, WorkspacesModule, PagesModule, ReviewModule, KanbanModule], controllers: [HealthController] })
+@Module({ imports: [DatabaseModule, AuthModule, WorkspacesModule, PagesModule, ReviewModule, KanbanModule, WhiteboardModule], controllers: [HealthController] })
 class AppModule {}
 
 export async function createApp(port = 3001) {
@@ -43,7 +44,7 @@ export async function createApp(port = 3001) {
     next();
   });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
-  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.7.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
+  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.8.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
   return app;
 }

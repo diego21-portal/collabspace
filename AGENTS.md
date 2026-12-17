@@ -46,3 +46,9 @@
 - Kanban es REST autenticado y separado de Yjs; toda mutación comprueba membresía y revisión. Usar retrySerializable/isSerializableConflict existentes, sin reintentar errores de validación. FK de asignación restringida a la membresía del mismo workspace.
 - Conservar Node 26, pnpm 10.28.2, lockfile, .env, datos, pruebas existentes. Migración aditiva 202612160002_kanban. No restablecer la base ni usar down -v.
 - Ejecutar check, test:api, test:e2e y test:e2e:pages:compiled tras compilar. Validar CI de PR y de main antes del tag; reportar evidencia real. No desplegar ni publicar directamente sin autorización.
+
+## v0.8.0 — Whiteboard
+- Base main 1f366c22, PR #6 y CI 49938264688 verdes. Conservar ECR Public, lockfile, Node 26 y pnpm 10.28.2. No tocar migraciones anteriores.
+- Pizarra privada independiente, grafo JSONB validado, revisión 0 virtual y CAS de snapshot completo. No reutilizar Yjs de documentos ni guardar borradores offline. Reutilizar retrySerializable y clasificador del adaptador pg.
+- No habilitar HTML arbitrario, enlaces externos ni carga de archivos en el grafo. Verificar pertenencia y cuenta esperada; el ID del visor no sustituye la cookie. Mantener límites de nodos, aristas y coordenadas.
+- Probar primera escritura concurrente, CAS, revocación, persistencia, errores del grafo y UI. No cambiar reglas ESLint ni ampliar timeouts para ocultar fallos. Usar selectores de alerta inequívocos y conservar las pruebas anteriores. No publicar ni mergear sin CI verde.
