@@ -18,71 +18,170 @@ test.describe('CollabSpace - Pages & Rich Text Editor', () => {
 
     await test.step('Register and authenticate', async () => {
       await page.goto('/workspaces');
-      await page.getByRole('button', { name: 'Crear una cuenta' }).click();
-      await page.getByLabel('Nombre', { exact: true }).fill('Editor Demo');
+
+      await page.getByRole('button', {
+        name: 'Crear una cuenta'
+      }).click();
+
+      await page.getByLabel('Nombre', {
+        exact: true
+      }).fill('Editor Demo');
+
       await page.getByLabel('Correo electrónico').fill(email);
-      await page.getByLabel('Contraseña (mínimo 12 caracteres)').fill(password);
-      await page.getByRole('button', { name: 'Registrarme' }).click();
-      await expect(page.getByText('Cuenta creada.')).toBeVisible();
+
+      await page.getByLabel(
+        'Contraseña (mínimo 12 caracteres)'
+      ).fill(password);
+
+      // Register and verify the actual HTTP response.
+      const [registerResponse] = await Promise.all([
+        page.waitForResponse(
+          response =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname === '/api/auth/register',
+          { timeout: 20_000 }
+        ),
+
+        page.getByRole('button', {
+          name: 'Registrarme',
+          exact: true
+        }).click()
+      ]);
+
+      expect(
+        registerResponse.status(),
+        `Registration response: ${await registerResponse.text()}`
+      ).toBe(201);
+
+      await expect(
+        page.getByText('Cuenta creada.')
+      ).toBeVisible();
+
       await page.getByLabel('Correo electrónico').fill(email);
-      await page.getByLabel('Contraseña (mínimo 12 caracteres)').fill(password);
-      await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-      await expect(page.getByLabel('Nombre del espacio')).toBeVisible();
+
+      await page.getByLabel(
+        'Contraseña (mínimo 12 caracteres)'
+      ).fill(password);
+
+      // Synchronize login with the actual HTTP response.
+      const [loginResponse] = await Promise.all([
+        page.waitForResponse(
+          response =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname === '/api/auth/login',
+          { timeout: 20_000 }
+        ),
+
+        page.getByRole('button', {
+          name: 'Iniciar sesión',
+          exact: true
+        }).click()
+      ]);
+
+      expect(
+        loginResponse.status(),
+        `Login response: ${await loginResponse.text()}`
+      ).toBe(200);
+
+      // Wait for the authenticated dashboard.
+      await expect(
+        page.getByRole('heading', {
+          name: 'Hola, Editor Demo.',
+          exact: true
+        })
+      ).toBeVisible({ timeout: 15_000 });
+
+      await expect(
+        page.getByLabel('Nombre del espacio', {
+          exact: true
+        })
+      ).toBeVisible();
     });
 
     await test.step('Create and open a workspace', async () => {
       await page.getByLabel('Nombre del espacio').fill(workspaceName);
-      await page.getByRole('button', { name: 'Crear espacio' }).click();
-      await expect(page.getByText('Espacio creado correctamente.')).toBeVisible();
+
+      // Register the response listener before submitting the form.
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          response =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname === '/api/workspaces',
+          { timeout: 15_000 }
+        ),
+
+        page.getByRole('button', {
+          name: 'Crear espacio',
+          exact: true
+        }).click()
+      ]);
+
+      // Verify the backend response and report its body if it fails.
+      expect(
+        response.status(),
+        `Workspace creation response: ${await response.text()}`
+      ).toBe(201);
+
+      // Verify the success notification.
+      await expect(
+        page.getByRole('status').filter({
+          hasText: 'Espacio creado correctamente.'
+        })
+      ).toBeVisible();
+
+      // Locate the newly created workspace.
       const workspace = page.getByRole('article').filter({
-        has: page.getByRole('heading', { name: workspaceName, exact: true }),
+        has: page.getByRole('heading', {
+          name: workspaceName,
+          exact: true
+        })
       });
-      // The accessible name includes the decorative arrow in the current UI.
-      const openWorkspace = workspace.getByRole('link', { name: /^Abrir páginas/ });
+
+      await expect(workspace).toBeVisible();
+
+      const openWorkspace = workspace.getByRole('link', {
+        name: /^Abrir páginas/
+      });
+
       await expect(openWorkspace).toBeVisible();
+
       await openWorkspace.click();
+
       await expect(page).toHaveURL(/\/workspaces\/[^/]+\/?$/);
-      await expect(page.getByLabel('Nueva página')).toBeVisible();
+
+      await expect(
+        page.getByLabel('Nueva página')
+      ).toBeVisible();
     });
 
     await test.step('Create, edit and persist a root document', async () => {
       await page.getByLabel('Nueva página').fill(rootTitle);
-
       await page.getByRole('button', {
         name: 'Crear página',
         exact: true,
       }).click();
-
       await expect(title).toHaveValue(rootTitle);
       await expect(editor).toBeVisible();
       await expect(editor).toBeEditable();
       await expect(revision(1)).toBeVisible();
-
       // Open the slash-command menu.
       await editor.click();
       await editor.press('/');
-
       const headingOption = page.getByRole('button', {
         name: /^Título 2\s*Subsección$/,
       });
-
       await expect(headingOption).toBeVisible();
       await headingOption.click();
-
       // Wait for the actual heading to exist.
       const heading = editor.locator('h2');
-
       await expect(heading).toHaveCount(1);
       await expect(heading).toBeVisible();
-
       // Verify that Tiptap has restored the editor focus.
       await expect(editor).toBeFocused();
-
       // Verify that the cursor is inside the heading.
       await expect.poll(async () => {
         return heading.evaluate(element => {
           const selection = window.getSelection();
-
           return Boolean(
             selection &&
             selection.isCollapsed &&
@@ -91,14 +190,11 @@ test.describe('CollabSpace - Pages & Rich Text Editor', () => {
           );
         });
       }).toBe(true);
-
       // Insert text into the currently selected heading.
       await page.keyboard.insertText('Architecture');
-
       // Verify the content BEFORE saving.
       await expect(heading).toHaveText('Architecture');
       await expect(save).toBeEnabled();
-
       // Verify the actual HTTP request and response.
       const [response] = await Promise.all([
         page.waitForResponse(response =>
@@ -109,11 +205,8 @@ test.describe('CollabSpace - Pages & Rich Text Editor', () => {
         ),
         save.click(),
       ]);
-
       expect(response.status()).toBe(200);
-
       const payload = response.request().postDataJSON();
-
       expect(payload.content.content[0]).toMatchObject({
         type: 'heading',
         attrs: {
@@ -126,18 +219,14 @@ test.describe('CollabSpace - Pages & Rich Text Editor', () => {
           },
         ],
       });
-
       await expect(revision(2)).toBeVisible();
       await expect(heading).toHaveText('Architecture');
-
       // Verify persistence after reloading.
       await page.reload();
-
       await page.getByRole('button', {
         name: rootTitle,
         exact: true,
       }).click();
-
       await expect(editor.locator('h2')).toHaveText('Architecture');
       await expect(revision(2)).toBeVisible();
     });
@@ -151,7 +240,6 @@ test.describe('CollabSpace - Pages & Rich Text Editor', () => {
         await title.fill(updatedTitle);
         await save.click();
         await expect(revision(3)).toBeVisible();
-
         const secondTitle = secondTab.getByLabel('Título de la página');
         await secondTitle.fill(draftTitle);
         const [response] = await Promise.all([

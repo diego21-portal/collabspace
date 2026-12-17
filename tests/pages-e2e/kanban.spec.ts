@@ -46,8 +46,16 @@ test('kanban board: shared cards, drag and drop, stale edit protection and persi
       await expect(page.getByRole('region', { name: 'Terminada', exact: true }).getByRole('article', { name: 'Build API', exact: true })).toBeVisible();
       // The form retains the original version even after the automatic refresh.
       await expect(second.getByRole('region', { name: 'Terminada', exact: true }).getByRole('article', { name: 'Build API', exact: true })).toBeVisible({ timeout: 15_000 });
-      await second.getByRole('button', { name: 'Guardar tarea', exact: true }).click();
-      await expect(second.getByRole('alert')).toContainText('La tarea cambió');
+      const [conflictResponse] = await Promise.all([
+        second.waitForResponse(response =>
+          response.url().includes('/kanban/tasks/') &&
+          response.request().method() === 'PATCH',
+          { timeout: 15_000 }
+        ),
+        second.getByRole('button', { name: 'Guardar tarea', exact: true }).click()
+      ]);
+      expect(conflictResponse.status()).toBe(409);
+      await expect(second.getByRole('alert').filter({ hasText: 'La tarea cambió' })).toBeVisible();
       await expect(second.getByLabel('Título de tarea', { exact: true })).toHaveValue('Unsaved local title');
       await second.getByRole('button', { name: 'Cancelar edición', exact: true }).click();
       await expect(second.getByRole('article', { name: 'Unsaved local title', exact: true })).toHaveCount(0);
