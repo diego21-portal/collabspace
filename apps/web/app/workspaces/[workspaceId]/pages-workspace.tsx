@@ -77,7 +77,7 @@ export function PagesWorkspace({ workspaceId, initialPageId }: { workspaceId: st
       <p className="section-label">{workspace?.name ?? 'ESPACIO'}</p>
       {workspace && <><Tree pages={pages} selected={selected?.id ?? null} disabled={busy} choose={id => void choose(id)} />{!pages.length && <p className="tree-empty">Todavía no hay páginas.</p>}
       <form className="new-page-form" onSubmit={create}><label htmlFor="new-page-title">Nueva página</label><input id="new-page-title" value={newTitle} onChange={e => setNewTitle(e.target.value)} required maxLength={120} placeholder="Título" disabled={busy}/><label htmlFor="parent-page">Ubicación</label><select id="parent-page" value={parentId} onChange={e => setParentId(e.target.value)} disabled={busy}><option value="">Raíz del espacio</option>{pages.filter(p => p.depth < 7).map(p => <option value={p.id} key={p.id}>{'—'.repeat(p.depth)} {p.title}</option>)}</select><button disabled={busy}>Crear página</button></form></>}
-      <p className="side-note">v0.9.0 · local<br/>Hasta 500 páginas y 8 niveles</p>
+      <p className="side-note">v0.10.0 · local<br/>Hasta 500 páginas y 8 niveles</p>
     </aside>
     <main className="pages-main"><header className="workspace-top"><span>{workspace?.name ?? 'CollabSpace'} / {selected?.title ?? 'Páginas'}</span><button className="workspace-secondary" disabled={busy || !workspace} onClick={() => void refresh()}>Recargar</button></header><div className="pages-content">
       {loading && <p role="status">Cargando espacio…</p>}

@@ -13,3 +13,9 @@ apps/api/src/generated/
 
 # Local transfer artifacts (existing tracked patch is unchanged).
 CollabSpace-v*.patch
+
+# Private operational artifacts: never commit database dumps or audit reports.
+backups/
+*.dump
+*.backup
+*.audit.json

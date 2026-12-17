@@ -1,7 +1,8 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsString, Length } from 'class-validator';
+import { IsBoolean, IsString, Length, Matches } from 'class-validator';
+import { DATABASE_TEXT } from '../validation/database-text.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { COOKIE, SessionGuard } from '../auth/session.js';
 import type { AuthenticatedRequest } from '../auth/session.js';
@@ -19,7 +20,7 @@ type Comment = Prisma.PageCommentGetPayload<{ select: typeof commentFields }>;
 class CommentDto {
   @ApiProperty({ example: 'Revisar la documentación de la API.' })
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @Length(1, 2000) body!: string;
+  @IsString() @Length(1, 2000) @Matches(DATABASE_TEXT, { message: 'Texto incompatible con PostgreSQL' }) body!: string;
 }
 class ResolveDto {
   @ApiProperty({ example: true }) @IsBoolean() resolved!: boolean;
@@ -27,7 +28,7 @@ class ResolveDto {
 class CreateCheckpointDto {
   @ApiProperty({ example: 'Revisión de arquitectura' })
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @Length(1, 80) label!: string;
+  @IsString() @Length(1, 80) @Matches(DATABASE_TEXT, { message: 'Texto incompatible con PostgreSQL' }) label!: string;
 }
 @Injectable()
 class ReviewService {

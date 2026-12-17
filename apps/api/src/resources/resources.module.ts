@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Controller, Delete, ForbiddenException, Get, Header, HttpCode, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, ConflictException, Controller, Delete, ForbiddenException, Get, Header, HttpCode, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, PayloadTooLargeException, Post, Query, Req, ServiceUnavailableException, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiCookieAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
@@ -10,6 +10,7 @@ import type { AuthenticatedRequest } from '../auth/session.js';
 import { Database } from '../database.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { isSerializableConflict, retrySerializable } from '../transactions/retry.js';
+import { isStatementCancelled } from '../operations/database-errors.js';
 import { MAX_FILE_BYTES, MAX_FILES, MAX_WORKSPACE_BYTES, validFileName, validFileSize, withinQuota } from './file-policy.js';
 
 class ResourceViewerDto {
@@ -30,8 +31,8 @@ class ResourcesService {
   constructor(private readonly db: Database) {}
   // One bounded statement scopes every branch of the union to memberships.
   // FTS is computed from persisted text only; no JSON keys, marks or binary Yjs.
-  search(userId: string, query: string) {
-    return this.db.$queryRaw<SearchHit[]>`
+  async search(userId: string, query: string) {
+    try { return await this.db.$queryRaw<SearchHit[]>`
       WITH allowed AS (
         SELECT w.id, w.name FROM "WorkspaceMember" m
         JOIN "Workspace" w ON w.id = m."workspaceId"
@@ -62,7 +63,10 @@ class ResourcesService {
       )
       SELECT kind, id, "workspaceId", "workspaceName", title FROM hits
       ORDER BY kind, lower(title), "workspaceId", id LIMIT 50
-    `;
+    `; } catch (error) {
+      if (isStatementCancelled(error)) throw new ServiceUnavailableException('Búsqueda temporalmente no disponible. Volvé a intentarlo.');
+      throw error;
+    }
   }
   async exportPage(userId: string, workspaceId: string, pageId: string, viewerId: string) {
     this.expected(userId, viewerId);
@@ -103,6 +107,7 @@ class ResourcesService {
   }
   upload(userId: string, workspaceId: string, viewerId: string, file?: Upload) {
     this.expected(userId, viewerId);
+    if (file && (file.size > MAX_FILE_BYTES || (Buffer.isBuffer(file.buffer) && file.buffer.length > MAX_FILE_BYTES))) throw new PayloadTooLargeException('El archivo supera 2 MiB.');
     if (!file || !validFileName(file.originalname) || !Buffer.isBuffer(file.buffer) || !validFileSize(file.size) || file.buffer.length !== file.size) throw new BadRequestException('Archivo inválido: nombre ASCII permitido y tamaño entre 1 byte y 2 MiB.');
     const sha256 = createHash('sha256').update(file.buffer).digest('hex');
     return this.transaction(async tx => {

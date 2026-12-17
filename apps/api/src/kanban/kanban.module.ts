@@ -1,7 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsString, IsUUID, Length, Max, Min, ValidateIf } from 'class-validator';
+import { IsIn, IsInt, IsString, IsUUID, Length, Max, Min, ValidateIf, Matches } from 'class-validator';
+import { DATABASE_TEXT } from '../validation/database-text.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { COOKIE, SessionGuard } from '../auth/session.js';
 import type { AuthenticatedRequest } from '../auth/session.js';
@@ -18,9 +19,9 @@ type Task = Prisma.KanbanTaskGetPayload<{ select: typeof fields }>;
 class CreateKanbanTaskDto {
   @ApiProperty({ example: 'Implementar API' })
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @Length(1, 120) title!: string;
+  @IsString() @Length(1, 120) @Matches(DATABASE_TEXT, { message: 'Texto incompatible con PostgreSQL' }) title!: string;
   @ApiProperty({ example: 'Descripción de la tarea' })
-  @IsString() @Length(0, 2000) description!: string;
+  @IsString() @Length(0, 2000) @Matches(DATABASE_TEXT, { message: 'Texto incompatible con PostgreSQL' }) description!: string;
   @ApiProperty({ enum: [...PRIORITIES] }) @IsIn([...PRIORITIES]) priority!: typeof PRIORITIES[number];
   @ApiProperty({ type: String, nullable: true })
   @ValidateIf((_object, value) => value !== null) @IsUUID() assigneeId!: string | null;

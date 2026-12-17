@@ -1,2 +1,7 @@
-# Seguridad
-Este starter es un laboratorio local, no un producto desplegable. No contiene autenticación ni persistencia durable. No usar con datos reales ni exponer puertos públicamente. Reportar problemas al mantenedor de forma privada; no incluir secretos en issues públicos.
+# Seguridad de CollabSpace
+
+CollabSpace v0.10.0 es un entorno de demostración **local, de una instancia**, con identidad y sesiones revocables, autorización por membresía, persistencia PostgreSQL y colaboración privada. El laboratorio CRDT anónimo de puerto 1234 permanece separado de documentos privados (1235). API 3001, web 3000 y Compose 15432 están destinados a loopback. No introducir datos reales ni publicar puertos, Swagger o métricas.
+
+Las sesiones usan cookie HttpOnly, SameSite Strict y hash del token persistido. `Secure=false` es deliberado para HTTP local; esto no constituye una configuración de producción. Las copias offline son optativas y no cifradas. Las descargas son privadas y forzadas como adjuntos; extensión y SHA-256 **no son antivirus**. Los límites son por proceso, no distribuidos ni por cuenta. No hay revocación retroactiva de datos ya entregados.
+
+Reportar hallazgos al mantenedor por un canal privado, con versión, impacto y reproducción mínima ficticia. No incluir cookies, contraseñas, tokens, dumps, información de usuarios ni archivos reales en issues, logs o artifacts públicos. Ver [auditoría](docs/operational-audit.md), [runbook](docs/operations.md) y [v0.10.0](docs/v0.10.0.md). Antes de publicar una versión, ejecutar el conjunto completo de pruebas y `pnpm audit:deps`; investigar hallazgos relevantes, no ocultarlos. El endurecimiento local no certifica seguridad de producción.

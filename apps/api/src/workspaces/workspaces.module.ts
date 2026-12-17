@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsString, Length } from 'class-validator';
+import { IsString, Length, Matches } from 'class-validator';
+import { DATABASE_TEXT } from '../validation/database-text.js';
 import { Database } from '../database.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { COOKIE, SessionGuard } from '../auth/session.js';
@@ -10,7 +11,7 @@ import type { AuthenticatedRequest } from '../auth/session.js';
 export class CreateWorkspaceDto {
   @ApiProperty({ example: 'Engineering team', minLength: 2, maxLength: 80 })
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @Length(2, 80)
+  @IsString() @Length(2, 80) @Matches(DATABASE_TEXT, { message: 'Texto incompatible con PostgreSQL' })
   name!: string;
 }
 @Injectable()

@@ -1,7 +1,7 @@
 {
   "name": "collabspace",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "packageManager": "pnpm@10.28.2",
   "engines": {
     "node": ">=26 <27"
@@ -21,7 +21,10 @@
     "test:api": "pnpm --filter @collabspace/api test:integration",
     "db:migrate": "pnpm --filter @collabspace/api db:migrate",
     "db:studio": "pnpm --filter @collabspace/api db:studio",
-    "db:generate": "pnpm --filter @collabspace/api db:generate"
+    "db:generate": "pnpm --filter @collabspace/api db:generate",
+    "audit:deps": "pnpm audit --audit-level=high",
+    "bench:http": "node scripts/bench-http.mjs",
+    "ops:sessions": "pnpm --filter @collabspace/api exec node scripts/prune-sessions.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
