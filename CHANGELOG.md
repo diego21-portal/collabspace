@@ -1,4 +1,9 @@
 # Changelog
+## 0.8.0 — candidato Whiteboard & Interactive Diagrams
+- Pizarra SVG privada por espacio con nodos, flechas dirigidas, arrastre, controles alternativos y etiquetas editables.
+- Validación estricta del grafo, guardado explícito mediante revisión optimista, polling que conserva borradores y verificación de identidad de sesión.
+- Una tabla y migración aditiva; pruebas unitarias, HTTP concurrentes y E2E. Sin nuevas dependencias ni cambios al workflow ECR, Yjs o Kanban. Validación integral pendiente.
+
 ## 0.7.0 — candidato Collaborative Kanban
 - Tablero privado por workspace, tres estados, prioridades, descripción y asignación a membresías existentes.
 - CRUD REST con control optimista por tarea, reintentos Serializable existentes y FK compuesta para limpiar asignaciones al revocar membresía.

@@ -46,6 +46,7 @@ model Workspace {
   memberships WorkspaceMember[]
   pages       Page[]
   tasks       KanbanTask[]
+  whiteboard  Whiteboard?
 }
 
 model WorkspaceMember {
@@ -146,4 +147,12 @@ model KanbanTask {
   @@index([workspaceId, status, createdAt, id])
   @@index([creatorId])
   @@index([assigneeWorkspaceId, assigneeId])
+}
+
+model Whiteboard {
+  workspaceId String    @id
+  graph       Json
+  version     Int       @default(1)
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 }
