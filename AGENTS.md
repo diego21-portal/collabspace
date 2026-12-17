@@ -59,3 +59,10 @@
 - Binarios privados inmutables de hasta 2 MiB, cuota de 20 archivos/20 MiB por espacio dentro de Serializable. Descarga autenticada como attachment octet-stream, sin inline ni rutas de filesystem. El nombre/extensión no certifican seguridad; no desplegar públicamente sin hardening y análisis de archivos.
 - La cuenta esperada no sustituye la cookie; aplicar scope y rol en cada operación, exportación JSON sin estado binario. No repetir automáticamente mutaciones cuyo resultado sea desconocido. Conservar .env y volúmenes; migración aditiva 202612170002_files.
 - Ejecutar validación Prisma, unitarias, integración con carrera de cuota, check y todas las E2E. No desactivar lint, bajar aislamiento, modificar pruebas previas ni etiquetar antes de CI de PR y main verdes. Reportar únicamente evidencias reales.
+
+## v0.10.0 — Hardening y operación
+- Base main f0bec448, PR #8 y CI 49949655808 verdes; leer docs/v0.10.0.md, docs/adr/0012-operational-hardening.md, docs/operational-audit.md y docs/operations.md.
+- Mantener Node 26, pnpm 10.28.2, lockfile, ECR, .env y pruebas previas. Migración aditiva 202612170003_operational_indexes; detener servidores para migrar, nunca resetear base ni volúmenes.
+- No confiar en IDs de correlación del cliente ni incluir URL, cookies, query, cuerpo, email, tokens o datos en métricas/logs. El limitador es local y finito, no distribuido. Conservar autorización real y cookie canónica común HTTP/WS.
+- Health, Swagger, métricas y servicios siguen limitados a loopback. No presentar hardening como certificación pública. Auditar dependencias con resultados reales, medir antes de afirmar mejoras. Poda de sesiones dry-run salvo autorización explícita; backup/restore solo en base aislada, nunca sobre original.
+- Ejecutar unitarias, check, integración, E2E y audit; conservar trazas reales de fallo. No publicar/mergear/etiquetar sin autorización y CI verde de PR y main.

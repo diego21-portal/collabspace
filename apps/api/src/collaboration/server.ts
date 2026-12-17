@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Server } from '@hocuspocus/server';
 import * as Y from 'yjs';
 import type { Database } from '../database.js';
-import { COOKIE } from '../auth/session.js';
+import { readSessionToken } from '../auth/session-token.js';
 import { checkUpdate, FIELD, MAX_STATE_BYTES, snapshot } from './state.js';
 
 const ORIGIN = 'http://127.0.0.1:3000';
@@ -32,10 +32,8 @@ export function createPrivateServer(db: Database, port = PRIVATE_PORT) {
     async onAuthenticate({ documentName, requestHeaders, token: claimedAccountId }) {
       if (!uuid.test(documentName) || requestHeaders.get('origin') !== ORIGIN) return denied();
       // Host-only HttpOnly cookie; ports do not scope cookies. The WS path is under /api.
-      const cookie = requestHeaders.get('cookie') ?? '';
-      const tokens = cookie.split(';').map(part => part.trim()).filter(part => part.startsWith(`${COOKIE}=`));
-      const token = tokens.length === 1 ? tokens[0].slice(COOKIE.length + 1) : '';
-      if (!/^[a-f0-9]{64}$/.test(token)) return denied();
+      const token = readSessionToken(requestHeaders.get('cookie') ?? undefined);
+      if (!token) return denied();
       const context = await authorize(createHash('sha256').update(token).digest('hex'), documentName);
       // The provider token is a public account identifier, NOT an authentication
       // credential. Bind this replica to the cookie-authenticated identity.
@@ -81,6 +79,9 @@ export function createPrivateServer(db: Database, port = PRIVATE_PORT) {
       if (result.count !== 1) throw new Error('Document persistence failed');
     },
   });
+  // Bound TCP connections to the local private WebSocket server. This is not
+  // a per-account or per-document limit.
+  server.httpServer.maxConnections = 64;
   // Idle clients receive server broadcasts too: periodically close the whole room
   // if any participant has lost authorization. Valid clients can reconnect.
   let checking = false;

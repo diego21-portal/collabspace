@@ -1,6 +1,6 @@
-# CollabSpace — v0.9.0 candidate
+# CollabSpace — v0.10.0 candidate
 
-Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas. v0.8.0 añade una pizarra privada con nodos, conexiones y guardado explícito de revisiones. v0.9.0 incorpora búsqueda global de recursos persistidos, archivos privados y exportación JSON.
+Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas. v0.8.0 añade una pizarra privada con nodos, conexiones y guardado explícito de revisiones. v0.9.0 incorpora búsqueda global de recursos persistidos, archivos privados y exportación JSON. v0.10.0 endurece HTTP/WS, validación de texto, límites, métricas y operación local.
 
 ## Windows / PowerShell
 
@@ -66,7 +66,14 @@ Desde **Archivos del espacio**, subí un archivo de 1 byte a 2 MiB con nombre AS
 
 La CI de main v0.8.0 (49943201348) y la del PR #7 (49942740488) pasaron. v0.9.0 requiere aplicar la migración aditiva 202612170002_files y validar la nueva integración HTTP y E2E; no cambia lockfile, Compose ni ECR.
 
+## Operación y hardening (v0.10.0)
+Base v0.9.0, PR #8 y CI de main 49949655808 verdes (42 pruebas). Aplicar migración aditiva `202612170003_operational_indexes` con servidores detenidos. Se preservan las dependencias, lockfile, workflow ECR, `.env` y datos. Health readiness en `/api/health`, liveness en `/api/health/live`, métricas en `/api/health/metrics`; X-Request-Id y Retry-After expuestos a la web. El límite local es por proceso y no implica seguridad de producción. Para medir, `pnpm bench:http health 30 2`; para auditar, `pnpm audit:deps`; para contar sesiones vencidas, `pnpm ops:sessions` después de compilar API. Solo `--apply` autoriza su poda. Ver runbook para backup, restore aislado y riesgos. No usar datos reales ni exponer endpoints.
+
 ## Documentación
+- [v0.10.0: contrato y aceptación](docs/v0.10.0.md)
+- [ADR 0012: hardening y observabilidad](docs/adr/0012-operational-hardening.md)
+- [Auditoría técnica](docs/operational-audit.md)
+- [Runbook operativo](docs/operations.md)
 - [v0.9.0: contrato y aceptación](docs/v0.9.0.md)
 - [ADR 0011: búsqueda y archivos](docs/adr/0011-search-files.md)
 - [v0.8.0: contrato y validación](docs/v0.8.0.md)

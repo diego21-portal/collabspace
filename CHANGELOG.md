@@ -1,4 +1,10 @@
 # Changelog
+## 0.10.0 — candidato Security, Performance & Observability
+- Parser de sesión común HTTP/WS, rechazo de texto no representable en PostgreSQL y respuesta 413 en borde de carga.
+- Cabeceras defensivas, admisión HTTP finita, límites de concurrencia y timeouts DB/HTTP, cap TCP privado.
+- Readiness 503, liveness, métricas y logs estructurados sin payload; índices aditivos de listas.
+- Runbook, benchmark, auditoría de dependencias y mantenimiento de sesiones optativo; nuevas pruebas unitarias, integración y navegador. Sin nuevas dependencias ni cambios a CI/lockfile. Aceptación integral pendiente.
+
 ## 0.9.0 — candidato Global Search, Files & Exports
 - Búsqueda transversal a membresías mediante FTS PostgreSQL y coincidencia literal de títulos/nombres; texto de páginas persistidas, tareas, nodos y nombres de archivo.
 - Archivos privados BYTEA, multipart limitado, cuotas transaccionales, SHA-256, descargas attachment y eliminación por autor u OWNER.

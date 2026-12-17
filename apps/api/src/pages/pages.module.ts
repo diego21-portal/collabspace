@@ -1,7 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsInt, IsObject, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { IsInt, IsObject, IsOptional, IsString, IsUUID, Length, Max, Min, Matches } from 'class-validator';
+import { DATABASE_TEXT } from '../validation/database-text.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { COOKIE, SessionGuard } from '../auth/session.js';
 import type { AuthenticatedRequest } from '../auth/session.js';
@@ -17,7 +18,7 @@ const MAX_PAGES = 500;
 class CreatePageDto {
   @ApiProperty({ example: 'Notas de ingeniería' })
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @Length(1, 120) title!: string;
+  @IsString() @Length(1, 120) @Matches(DATABASE_TEXT, { message: 'Texto incompatible con PostgreSQL' }) title!: string;
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional() @IsUUID() parentId?: string | null;
 }
@@ -26,7 +27,7 @@ class VersionDto {
 }
 class UpdatePageDto extends VersionDto {
   @ApiProperty() @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @Length(1, 120) title!: string;
+  @IsString() @Length(1, 120) @Matches(DATABASE_TEXT, { message: 'Texto incompatible con PostgreSQL' }) title!: string;
   @ApiProperty({ type: Object, example: emptyDocument }) @IsObject() content!: Record<string, unknown>;
 }
 @Injectable()

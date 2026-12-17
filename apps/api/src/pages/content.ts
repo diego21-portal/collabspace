@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { getSchema } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import type { Prisma } from '../generated/prisma/client.js';
+import { validDatabaseText } from '../validation/database-text.js';
 
 // Match the browser's extensions. No links, external assets or arbitrary HTML.
 export const documentSchema = getSchema([StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } })]);
@@ -21,7 +22,7 @@ export function validateContent(value: unknown): Prisma.InputJsonObject {
     if (!record(node) || ++nodes > 4000 || depth > 32 || typeof node.type !== 'string' || !allowedNodes.has(node.type)) invalid();
     if (Object.keys(node).some(key => !['type', 'attrs', 'content', 'marks', 'text'].includes(key))) invalid();
     if (node.type === 'text') {
-      if (typeof node.text !== 'string' || node.text.length === 0) invalid();
+      if (!validDatabaseText(node.text) || node.text.length === 0) invalid();
     } else if ('text' in node) invalid();
     if ('attrs' in node) {
       if (!record(node.attrs)) invalid();

@@ -1,0 +1,18 @@
+# ADR 0012 — Endurecimiento local y observabilidad acotada
+
+Estado: implementado en candidato v0.10.0; aceptación integral pendiente.
+
+## Contexto
+main v0.9.0 `f0bec448dd5abcfa2a64d7d202d63ffff0c52ad0`, PR #8 y CI posterior al merge verdes. Documentos CRDT, REST/OCC, recursos binarios y FTS ya operan en el mismo proceso API/PostgreSQL. El limitador anterior solo cubría login/registro mediante un patrón sensible a mayúsculas; los recursos costosos no tenían admisión HTTP específica. El HTTP usaba cookie-parser y el WS rechazaba duplicados explícitamente. Faltaban métricas de solicitud, liveness separada de readiness y procedimientos de recuperación.
+
+## Decisión
+Reutilizar Node/Express/Nest, sin Redis, Prometheus, OpenTelemetry, Helm ni nuevos paquetes. Centralizar las familias de rutas en una enumeración finita. Usar ventanas fijas de un minuto (20 auth, 60 búsqueda, 60 carga) y límites de concurrencia HTTP (64 global; 4 auth, búsqueda, descarga y health; 2 carga), con `429` y `Retry-After`. `finish` y `close` liberan la admisión una sola vez. Estos controles se instalan antes del parser y no confían en cabeceras de proxy. No aplicar la cuota a OPTIONS. Mantener el límite existente de dos hashes scrypt simultáneos.
+
+Mantener CORS y el chequeo de origen de mutaciones; usar un único parser estricto de cookie para HTTP y WS. Rechazar NUL y sustitutos UTF-16 aislados únicamente en campos persistidos (incluido texto de documentos), sin modificar contraseñas. Mantener MIME de descarga genérico, validar el límite exacto de carga; 413 para más de 2 MiB. Cabeceras defensivas en API y Next, sin desactivar Swagger ni aplicar HSTS/CSP de producción sobre HTTP local. Mantener las versiones del lockfile y todos los tests anteriores.
+
+Métricas HTTP JSON por familia: contadores, abortos, activos, errores, limitados, latencias (buckets disjuntos), memoria RSS/heap y uptime. ID de correlación UUID generado por servidor, no aceptado del cliente. Logging estructurado para 5xx, abortos y solicitudes >=1 s; todo HTTP si `COLLABSPACE_HTTP_LOG=1`. No loggear URLs, identificadores de cuenta, contenido, archivos, cookies ni consultas. Las excepciones de Nest/terceros conservan su logger y requieren tratamiento adicional antes de producción. No métricas WS en este corte. `/health` sigue readiness PostgreSQL y retorna 503 ante fallo; `/health/live` no consulta DB; `/health/metrics` es operativo local sin datos privados, no exponer. El propio scrape cuenta como solicitud de health.
+
+Pool PostgreSQL máximo 8, conexión 5 s, idle 30 s, statement 10 s; el servidor HTTP limita recepción de cabeceras a 10 s y de request a 30 s. No confundir con cancelación garantizada de todos los handlers. WS privado máximo 64 conexiones TCP, no límite de documentos multiplexados. Índices B-tree aditivos ajustados a ordenación de membresías, páginas y Kanban; no afirmar mejora sin EXPLAIN y benchmark. FTS continúa calculando proyección en consulta; no agregar GIN sin evaluar la rama de coincidencias literales y costo de escrituras.
+
+## Alternativas y consecuencias
+Un rate limiter distribuido, identidad de operador, TLS, gestión de secretos y un colector de métricas son necesarios para exposición real y quedan fuera. Ventanas globales pueden penalizar a todos los clientes del mismo proceso; el contador de solicitudes liberado tras desconexión no equivale a cancelación del trabajo interno. Los índices ocupan espacio y `CREATE INDEX` bloquea escrituras durante migración; ejecutar con servidores detenidos. El benchmark no establece SLA ni prueba capacidad de producción. Backups contienen datos sensibles y deben verificarse en una DB desechable; no restaurar sobre la base de uso.

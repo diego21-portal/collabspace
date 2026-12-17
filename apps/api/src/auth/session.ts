@@ -3,15 +3,15 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import type { Request, Response } from 'express';
 import { Database } from '../database.js';
 
-export const COOKIE = 'collabspace_session';
+import { COOKIE, readSessionToken } from './session-token.js';
+export { COOKIE } from './session-token.js';
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const cookieOptions = { httpOnly: true, sameSite: 'strict' as const, secure: false, path: '/api' };
 export const publicUser = { id: true, email: true, displayName: true } as const;
 export type AuthenticatedRequest = Request & { account: { id: string; email: string; displayName: string } };
 function digest(token: string) { return createHash('sha256').update(token).digest('hex'); }
 function readToken(req: Request): string | undefined {
-  const token: unknown = req.cookies?.[COOKIE];
-  return typeof token === 'string' && /^[a-f0-9]{64}$/.test(token) ? token : undefined;
+  return readSessionToken(req.headers.cookie);
 }
 @Injectable()
 export class Sessions {

@@ -61,6 +61,7 @@ model WorkspaceMember {
   assignedTasks KanbanTask[]
   @@id([workspaceId, userId])
   @@index([userId])
+  @@index([userId, joinedAt(sort: Desc), workspaceId])
 }
 
 model Page {
@@ -83,6 +84,7 @@ model Page {
   versions    PageVersion[]
   @@unique([workspaceId, id])
   @@index([workspaceId, parentId, createdAt])
+  @@index([workspaceId, createdAt, id])
 }
 
 model PageComment {
@@ -147,6 +149,7 @@ model KanbanTask {
   creator             User?          @relation(fields: [creatorId], references: [id], onDelete: SetNull)
   assignee            WorkspaceMember? @relation(fields: [assigneeWorkspaceId, assigneeId], references: [workspaceId, userId], onDelete: SetNull)
   @@index([workspaceId, status, createdAt, id])
+  @@index([workspaceId, createdAt, id])
   @@index([creatorId])
   @@index([assigneeWorkspaceId, assigneeId])
 }
