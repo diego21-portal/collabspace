@@ -42,9 +42,32 @@ jobs:
       - name: Check ingress fails closed outside the allowlist
         run: |
           COLLABSPACE_ALLOWED_CIDRS=192.0.2.1/32 docker compose -p collabspace-smoke -f deploy/compose.yml up -d --no-deps --force-recreate proxy
-          # Wait for the replacement proxy; its certificate is CI-only.
-          status=$(curl -ksS --retry 15 --retry-connrefused --retry-delay 2 --max-time 5 -o /dev/null -w '%{http_code}' https://localhost:8443/)
-          test "$status" = 403
+          # Docker "Started" does not mean that the replacement proxy can serve TLS.
+          # Retry transport failures only; any completed HTTP response must be 403.
+          for attempt in $(seq 1 15); do
+            if status=$(curl -ksS --connect-timeout 3 --max-time 5 -o /dev/null -w '%{http_code}' https://localhost:8443/); then
+              if [ "$status" != 403 ]; then
+                echo "Expected HTTP 403 from the restricted proxy, got $status" >&2
+                exit 1
+              fi
+              echo "Restricted proxy returned HTTP 403 (attempt $attempt)"
+              exit 0
+            else
+              code=$?
+              # An incomplete response with an HTTP status is not a readiness success.
+              if [ "$status" != 000 ] && [ -n "$status" ]; then
+                echo "Incomplete HTTP response: status=$status curl=$code" >&2
+                exit 1
+              fi
+              case "$code" in
+                7|28|35|52|55|56) echo "Proxy not ready (attempt $attempt/15, curl=$code)" >&2 ;;
+                *) echo "Unexpected curl failure: $code" >&2; exit 1 ;;
+              esac
+              if [ "$attempt" -lt 15 ]; then sleep 2; fi
+            fi
+          done
+          echo 'Restricted proxy never returned HTTP 403 before the retry limit' >&2
+          exit 1
       - name: Diagnostics (synthetic fixtures only)
         if: failure()
         run: docker compose -p collabspace-smoke -f deploy/compose.yml logs --no-color --tail 150
