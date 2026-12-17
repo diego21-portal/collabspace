@@ -121,7 +121,7 @@ export function KanbanBoard({ workspaceId }: { workspaceId: string }) {
     if (task.status !== status) void update(task, { ...payload(task), status });
   }
   return <div className="kanban-shell">
-    <header className="workspace-top"><Link href={base}>← Páginas del espacio</Link><span className="tag">Kanban · v0.7.0</span></header>
+    <header className="workspace-top"><Link href={base}>← Páginas del espacio</Link><span className="tag">Kanban · v1.0.0</span></header>
     <main className="kanban-main">
       <div className="kanban-heading"><div><p className="eyebrow">GESTIÓN DE PROYECTOS</p><h1>Tablero Kanban</h1><p className="muted">{board?.workspaceName ?? 'Espacio privado'} · Actualización automática cada 4 segundos</p></div><button className="workspace-secondary" disabled={busy} onClick={() => void refresh()}>Actualizar tablero</button></div>
       {loading && <p role="status">Cargando tablero…</p>}

@@ -3,16 +3,16 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
+import { API_BASE } from '../transport';
 
 type Account = { id: string; email: string; displayName: string };
 type Workspace = { id: string; name: string; createdAt: string; role: 'OWNER' | 'MEMBER' };
-const API = 'http://127.0.0.1:3001/api';
 class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 async function request<T>(path: string, body?: object, method = body ? 'POST' : 'GET'): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    method, credentials: 'include', cache: 'no-store',
+  const response = await fetch(`${API_BASE}${path}`, {
+    method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000),
     ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) {
@@ -126,7 +126,7 @@ export function WorkspaceDashboard() {
     {!account ? <section className="identity-panel">
       <p className="eyebrow">IDENTITY & ACCESS</p>
       <h1>{mode === 'login' ? 'Volvé a tu espacio.' : 'Creá tu cuenta.'}</h1>
-      <p className="muted">Ingresá con una cuenta ficticia para probar identidad, sesiones y permisos.</p>
+      <p className="muted">Tu espacio privado para documentos, tareas, diagramas y archivos. Usá datos ficticios en esta demo.</p>
       <form onSubmit={authenticate} key={mode}>
         {mode === 'register' && <><label htmlFor="displayName">Nombre</label><input id="displayName" name="displayName" required minLength={2} maxLength={80} autoComplete="name" /></>}
         <label htmlFor="email">Correo electrónico</label><input id="email" name="email" type="email" required maxLength={254} autoComplete="email" />
@@ -138,8 +138,8 @@ export function WorkspaceDashboard() {
       <div className="workspace-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h1>Hola, {account.displayName}.</h1><p className="muted">Gestioná tus espacios de colaboración.</p></div><button className="workspace-secondary" onClick={logout} disabled={busy}>Cerrar sesión</button></div>
       <section className="workspace-create"><h2>Nuevo espacio</h2><form onSubmit={create}><label htmlFor="workspace-name">Nombre del espacio</label><div className="input-row"><input id="workspace-name" value={name} onChange={event => setName(event.target.value)} required minLength={2} maxLength={80} placeholder="Equipo de ingeniería" /><button disabled={busy} type="submit">Crear espacio</button></div></form></section>
       <div className="workspace-heading"><h2>Mis espacios</h2><span className="tag">{spaces.length} visibles</span></div>
-      {spaces.length === 0 ? <p className="empty">Todavía no tenés espacios. Creá el primero para comenzar.</p> : <div className="workspace-grid">{spaces.map(space => <article key={space.id} className="workspace-item"><span className="workspace-icon" aria-hidden="true">▦</span><h3>{space.name}</h3><p className="muted">Creado: {new Date(space.createdAt).toLocaleDateString('es-AR')}</p><span className="tag">{space.role}</span><small><Link className="workspace-open" href={`/workspaces/${space.id}`}>Abrir páginas →</Link></small></article>)}</div>}
-      <p className="muted workspace-footnote">Esta versión muestra hasta 100 espacios. Las páginas se guardan en PostgreSQL; la coedición en vivo llegará en v0.4.0.</p>
+      {spaces.length === 0 ? <p className="empty">Todavía no tenés espacios. Creá el primero para comenzar.</p> : <div className="workspace-grid">{spaces.map(space => <article key={space.id} className="workspace-item"><span className="workspace-icon" aria-hidden="true">▦</span><h3>{space.name}</h3><p className="muted">Creado: {new Date(space.createdAt).toLocaleDateString('es-AR')}</p><span className="tag">{space.role}</span><div className="space-actions"><Link className="workspace-open" href={`/workspaces/${space.id}`}>Abrir páginas →</Link><Link href={`/workspaces/${space.id}/kanban`}>Kanban</Link><Link href={`/workspaces/${space.id}/whiteboard`}>Pizarra</Link><Link href={`/workspaces/${space.id}/files`}>Archivos</Link></div></article>)}</div>}
+      <p className="muted workspace-footnote">Hasta 100 espacios visibles. Documentos, tareas y diagramas se guardan en PostgreSQL; las páginas convertidas admiten coedición en vivo.</p>
     </>}
   </>;
 }

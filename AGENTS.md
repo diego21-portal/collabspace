@@ -66,3 +66,9 @@
 - No confiar en IDs de correlación del cliente ni incluir URL, cookies, query, cuerpo, email, tokens o datos en métricas/logs. El limitador es local y finito, no distribuido. Conservar autorización real y cookie canónica común HTTP/WS.
 - Health, Swagger, métricas y servicios siguen limitados a loopback. No presentar hardening como certificación pública. Auditar dependencias con resultados reales, medir antes de afirmar mejoras. Poda de sesiones dry-run salvo autorización explícita; backup/restore solo en base aislada, nunca sobre original.
 - Ejecutar unitarias, check, integración, E2E y audit; conservar trazas reales de fallo. No publicar/mergear/etiquetar sin autorización y CI verde de PR y main.
+
+## v1.0.0 — Integrated platform and controlled HTTPS deployment
+- Base main d558ea53f6e087602ec2d47830fd8e4a5875904f; PR #9 and merge CI 49965615202 succeeded (52 tests). Keep all regressions, Node 26, pnpm 10.28.2, lockfile and migrations. No public lab or direct API/DB ports.
+- Two modes: default loopback local lab; explicit canonical HTTPS origin plus build-time NEXT_PUBLIC_COLLABSPACE_PROXY=1 for the restricted single-host deployment. HTTP and private WS must use the same configured origin. Do not derive trusted origins from forwarded headers. Secure cookie in HTTPS mode.
+- Caddy is the only ingress. Explicit client IP allowlist and firewall; never use a wildcard CIDR or CI certificate in a public deployment. Do not place a CDN before this policy. No public Swagger/metrics. Keep registration restricted by ingress, use fictitious data. No guarantee of unrestricted SaaS readiness.
+- Run all local regressions, dependency audit, the independent deployment smoke workflow, real TLS/ACL checks and backup/restore drill before release. See docs/deployment.md and docs/v1.0.0.md. Do not publish on a VPS without operator authorization and verified DNS/firewall/backup. No destructive reset.

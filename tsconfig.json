@@ -15,7 +15,8 @@
   "include": [
     "tests/**/*.ts",
     "playwright.config.ts",
-    "playwright.pages.config.ts"
+    "playwright.pages.config.ts",
+    "playwright.deploy.config.ts"
   ],
   "exclude": [
     "node_modules",

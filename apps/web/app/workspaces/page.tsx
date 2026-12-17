@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PROXY_MODE } from '../transport';
 import { WorkspaceDashboard } from './workspace-dashboard';
 import { OfflinePrivacy } from './offline-privacy';
 import './workspaces.css';
@@ -10,11 +11,12 @@ export default function WorkspacesPage() {
       <p className="section-label">GENERAL</p>
       <span className="workspace-active">▦ Mis espacios</span>
       <Link href="/workspaces/search">Búsqueda global</Link>
-      <Link href="/">↗ Laboratorio CRDT (público local)</Link>
-      <div className="side-note">v0.10.0 · Hardening<br/>Entorno de desarrollo local</div>
+      <Link href="/welcome">Acerca de CollabSpace</Link>
+      {!PROXY_MODE && <Link href="/">↗ Laboratorio CRDT (público local)</Link>}
+      <div className="side-note">v1.0.0 · Integrated Workspace<br/>{PROXY_MODE ? 'Demo HTTPS restringida' : 'Entorno de desarrollo local'}</div>
     </aside>
-    <main className="workspace-main">
-      <header className="workspace-top"><span>CollabSpace / Workspaces</span><span className="tag">Local · PostgreSQL</span></header>
+    <main className="workspace-main" id="main-content">
+      <header className="workspace-top"><span>CollabSpace / Workspaces</span><span className="tag">{PROXY_MODE ? 'HTTPS' : 'Local'} · PostgreSQL</span></header>
       <div className="workspace-content"><WorkspaceDashboard /><OfflinePrivacy /></div>
     </main>
   </div>;

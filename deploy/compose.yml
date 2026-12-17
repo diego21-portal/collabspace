@@ -1,0 +1,88 @@
+name: collabspace-deploy
+x-app: &app
+  image: collabspace-app:1.0.0
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+x-db-env: &db-env
+  DATABASE_URL: postgresql://collabspace:${POSTGRES_PASSWORD:?Set a URL-safe random hex password}@postgres:5432/collabspace?schema=public
+services:
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: collabspace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random password}
+      POSTGRES_DB: collabspace
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U collabspace -d collabspace']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    working_dir: /app/apps/api
+    command: [pnpm, db:migrate]
+    environment: *db-env
+    networks: [data]
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *app
+    restart: unless-stopped
+    working_dir: /app/apps/api
+    command: [node, dist/main.js]
+    environment:
+      <<: *db-env
+      COLLABSPACE_PUBLIC_ORIGIN: ${COLLABSPACE_PUBLIC_ORIGIN:?Set canonical HTTPS origin}
+    networks: [data, edge]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(3000)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    stop_grace_period: 30s
+  web:
+    <<: *app
+    restart: unless-stopped
+    working_dir: /app/apps/web
+    command: [pnpm, exec, next, start, --hostname, '0.0.0.0', --port, '3000']
+    networks: [edge]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/welcome',{signal:AbortSignal.timeout(3000)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  proxy:
+    image: ${CADDY_IMAGE:-caddy:2.11.9-alpine}
+    restart: unless-stopped
+    environment:
+      COLLABSPACE_SITE: ${COLLABSPACE_SITE:?Set domain}
+      COLLABSPACE_ALLOWED_CIDRS: ${COLLABSPACE_ALLOWED_CIDRS:?Set explicit permitted IP ranges}
+    ports:
+      - '${EDGE_BIND:-0.0.0.0}:${EDGE_HTTP_PORT:-80}:80'
+      - '${EDGE_BIND:-0.0.0.0}:${EDGE_HTTPS_PORT:-443}:443'
+    volumes:
+      - './${CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro'
+      - './routes.caddy:/etc/caddy/routes.caddy:ro'
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+networks:
+  data:
+    internal: true
+  edge: {}
+volumes:
+  database: {}
+  caddy_data: {}
+  caddy_config: {}

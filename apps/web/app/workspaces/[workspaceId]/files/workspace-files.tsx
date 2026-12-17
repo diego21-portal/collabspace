@@ -75,7 +75,7 @@ export function WorkspaceFiles({ workspaceId }: { workspaceId: string }) {
   }
   return <main className="resources-main">
     <header className="workspace-top"><Link href={base}>← Páginas del espacio</Link><Link href="/workspaces/search">Búsqueda global</Link></header>
-    <div className="resources-content"><div className="resources-heading"><div><p className="eyebrow">ARCHIVOS PRIVADOS</p><h1>Archivos del espacio</h1><p className="muted">{list?.workspaceName ?? 'Workspace'} · v0.9.0</p></div><button className="workspace-secondary" disabled={busy} onClick={() => void refresh()}>Actualizar archivos</button></div>
+    <div className="resources-content"><div className="resources-heading"><div><p className="eyebrow">ARCHIVOS PRIVADOS</p><h1>Archivos del espacio</h1><p className="muted">{list?.workspaceName ?? 'Workspace'} · v1.0.0</p></div><button className="workspace-secondary" disabled={busy} onClick={() => void refresh()}>Actualizar archivos</button></div>
       {loading && <p role="status">Cargando archivos…</p>}
       {error && <p role="alert" className="workspace-error">{error}</p>}
       {list && <><section className="resources-panel" aria-label="Cargar archivo"><h2>Subir un archivo</h2><p>{list.files.length} / {list.maxFiles} archivos · {mib(list.usedBytes)} / {mib(list.maxBytes)} MiB</p><form onSubmit={upload}><label htmlFor="workspace-file">Seleccionar archivo</label><input id="workspace-file" name="file" type="file" accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp" required disabled={busy}/><button disabled={busy}>Subir archivo</button></form><p className="muted">Hasta 2 MiB por archivo. Nombres ASCII (sin acentos). Los archivos se descargan, no se ejecutan ni se muestran inline; no hay análisis antivirus.</p></section>

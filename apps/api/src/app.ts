@@ -1,10 +1,12 @@
 import 'reflect-metadata';
 import 'dotenv/config';
-import { Controller, Get, Module, ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
+import { Controller, Get, Module, NotFoundException, Req, ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import type { Server } from 'node:http';
+import type { Request } from 'express';
+import { deploymentConfig } from './deployment/config.js';
 import { Database, DatabaseModule } from './database.js';
 import { AuthModule } from './auth/auth.module.js';
 import { COOKIE } from './auth/session.js';
@@ -26,8 +28,9 @@ class HealthController {
     return { status: 'ok', database: 'ok' };
   }
   @Get('live') live() { return { status: 'ok' }; }
-  @Get('metrics') snapshot() {
-    // Operational endpoint for this loopback-only application, not a public API.
+  @Get('metrics') snapshot(@Req() req: Request) {
+    // In proxy mode only an operator inside the API container may read metrics.
+    if (deploymentConfig().proxied && !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')) throw new NotFoundException();
     const memory = process.memoryUsage();
     return { uptimeSeconds: Math.floor(process.uptime()), memory: { rssBytes: memory.rss, heapUsedBytes: memory.heapUsed }, ...this.metrics.snapshot() };
   }
@@ -36,10 +39,11 @@ class HealthController {
 class AppModule {}
 
 export async function createApp(port = 3001) {
+  const deployment = deploymentConfig();
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
   app.setGlobalPrefix('api');
-  const webOrigin = 'http://127.0.0.1:3000';
-  const allowedOrigins = new Set([webOrigin, `http://127.0.0.1:${port}`]);
+  const webOrigin = deployment.origin;
+  const allowedOrigins = new Set(deployment.proxied ? [webOrigin] : [webOrigin, `http://127.0.0.1:${port}`]);
   const controls = createHttpControls(app.get(HttpMetrics), allowedOrigins);
   // Install observation before CORS so even preflight and rejected requests
   // receive a correlation ID. Admission is before body/multipart parsing.
@@ -52,7 +56,7 @@ export async function createApp(port = 3001) {
   app.use(controls.admit);
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
-  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('0.10.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
-  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
+  const config = new DocumentBuilder().setTitle('CollabSpace API').setVersion('1.0.0').addCookieAuth(COOKIE, { type: 'apiKey', in: 'cookie' }, COOKIE).build();
+  if (!deployment.proxied) SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
   return app;
 }

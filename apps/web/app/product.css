@@ -1,0 +1,325 @@
+/* v1 design system: additive styles keep the lab and existing controls stable. */
+:root {
+  --cs-ink:#18243a;
+  --cs-accent:#5144b6;
+  --cs-panel:#fff;
+  --cs-border:#dce2ef;
+  --cs-shadow:0 12px 36px #18243a0a;
+  --cs-radius:16px
+}
+
+body {
+  background:radial-gradient(ellipse at 85% 0%,#e8e9ff 0,transparent 42%),#f4f6fb;
+  color:var(--cs-ink)
+}
+
+button,a,input,select,textarea {
+  touch-action:manipulation
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:3px solid #7969dd;
+  outline-offset:3px
+}
+a {
+  color:var(--cs-accent)
+}
+
+.workspace-shell .workspace-sidebar,.pages-layout .pages-sidebar {
+  background:linear-gradient(160deg,#182038,#24304e)
+}
+
+.workspace-sidebar a:not(.brand),.pages-sidebar a:not(.brand) {
+  display:block;
+  padding:8px 10px;
+  border-radius:8px;
+  overflow-wrap:anywhere
+}
+.workspace-sidebar a:hover,.pages-sidebar a:hover {
+  background:#354261
+}
+
+.workspace-top {
+  flex-wrap:wrap;
+  min-height:64px
+}
+.workspace-top a {
+  font-weight:650;
+  text-decoration:none
+}
+.workspace-top a:hover {
+  text-decoration:underline
+}
+
+.space-actions {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:18px
+}
+.space-actions a {
+  display:inline-block;
+  padding:6px 9px;
+  border-radius:8px;
+  background:#f2f0ff;
+  font-size:12px;
+  text-decoration:none;
+  font-weight:650
+}
+.space-actions a:hover {
+  text-decoration:underline
+}
+
+.workspace-item,.workspace-create,.identity-panel,.editor-card,.kanban-form,.whiteboard-tools form,.whiteboard-tools section {
+  box-shadow:var(--cs-shadow)
+}
+
+.welcome-shell {
+  min-height:100vh;
+  background:radial-gradient(ellipse at 85% 10%,#e8e6ff 0,transparent 55%),#f7f8fc
+}
+.welcome-nav,.welcome-main {
+  width:min(1180px,calc(100% - 44px));
+  margin:auto
+}
+.welcome-nav {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:24px 0;
+  flex-wrap:wrap
+}
+.welcome-brand {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  font-size:20px;
+  font-weight:780;
+  color:var(--cs-ink);
+  text-decoration:none
+}
+.welcome-cta {
+  display:inline-block;
+  padding:12px 18px;
+  border-radius:10px;
+  background:var(--cs-accent);
+  color:#fff;
+  font-weight:700;
+  text-decoration:none
+}
+.welcome-hero {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:50px;
+  align-items:center;
+  padding:clamp(36px,7vw,100px) 0
+}
+.welcome-badge {
+  display:inline-block;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.1em;
+  color:#5144b6;
+  background:#eeecff;
+  border-radius:20px;
+  padding:8px 13px;
+  margin-bottom:24px
+}
+.welcome-hero h1 {
+  font-size:clamp(46px,6.5vw,84px);
+  line-height:1.02;
+  letter-spacing:-.065em;
+  margin:0 0 22px
+}
+.welcome-hero h1 span {
+  color:var(--cs-accent)
+}
+.welcome-hero p {
+  max-width:52ch;
+  font-size:17px;
+  color:#485872
+}
+.welcome-hero .welcome-caption {
+  font-size:12px;
+  margin:15px 0
+}
+.welcome-preview {
+  background:#fff;
+  border:1px solid var(--cs-border);
+  border-radius:18px;
+  box-shadow:0 30px 75px #27335d1b;
+  overflow:hidden
+}
+.preview-top {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  border-bottom:1px solid var(--cs-border);
+  padding:16px;
+  font-size:13px
+}
+.preview-dot {
+  width:10px;
+  height:10px;
+  background:#20a46b;
+  border-radius:50%
+}
+.preview-pill {
+  margin-left:auto;
+  background:#eeecff;
+  color:#5144b6;
+  border-radius:12px;
+  padding:3px 8px;
+  font-size:11px
+}
+.preview-body {
+  display:grid;
+  grid-template-columns:125px minmax(0,1fr);
+  min-height:270px
+}
+.preview-body aside {
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  background:#202b47;
+  color:#e0e7ff;
+  padding:18px 12px;
+  font-size:12px
+}
+.preview-body aside b {
+  font-size:10px;
+  letter-spacing:.08em
+}
+.preview-body>div {
+  padding:22px 16px
+}
+.preview-body h2 {
+  font-size:22px
+}
+.preview-line {
+  height:8px;
+  border-radius:5px;
+  background:#e5e9f3;
+  margin-top:15px
+}
+.preview-line.short {
+  width:62%;
+  margin-top:8px
+}
+.preview-board {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin-top:23px
+}
+.preview-board>div {
+  min-width:0;
+  background:#f3f5fa;
+  border-radius:9px;
+  padding:9px;
+  font-size:10px;
+  overflow-wrap:anywhere
+}
+.preview-board span {
+  display:block;
+  background:white;
+  padding:8px 5px;
+  border-radius:5px;
+  margin-top:7px;
+  border:1px solid #dce2ef
+}
+.preview-body .preview-footer {
+  font-size:10px;
+  color:#68738a;
+  margin-top:20px
+}
+.welcome-features {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px
+}
+.welcome-features article {
+  background:white;
+  border:1px solid var(--cs-border);
+  border-radius:16px;
+  padding:23px;
+  box-shadow:var(--cs-shadow)
+}
+.welcome-features article>span {
+  font-size:12px;
+  color:var(--cs-accent);
+  font-weight:800
+}
+.welcome-features h2 {
+  font-size:21px;
+  margin-top:12px
+}
+.welcome-features p {
+  font-size:14px;
+  color:#52617b;
+  margin-bottom:0
+}
+.welcome-footer {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  padding:32px 0;
+  font-size:13px;
+  color:#52617b
+}
+
+@media(max-width:880px) {
+  .welcome-hero {
+  grid-template-columns:1fr;
+  gap:25px
+}
+.welcome-features {
+  grid-template-columns:repeat(2,minmax(0,1fr))
+}
+
+}
+@media(max-width:480px) {
+  .welcome-nav,.welcome-main {
+  width:calc(100% - 28px)
+}
+.welcome-nav .welcome-cta {
+  font-size:13px
+}
+.preview-body {
+  grid-template-columns:1fr
+}
+.preview-body aside {
+  display:none
+}
+.welcome-features {
+  grid-template-columns:1fr
+}
+.space-actions a {
+  min-height:36px;
+  display:inline-flex;
+  align-items:center
+}
+
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+  scroll-behavior:auto!important;
+  animation-duration:.01ms!important;
+  transition-duration:.01ms!important
+}
+
+}
+
+/* Shared surface treatment across the actual tools, without changing control geometry. */
+.workspace-main .workspace-item { border-top:3px solid #a79aeb; }
+.workspace-main .identity-panel { border-top:4px solid var(--cs-accent); }
+.pages-main .editor-card { border-color:#d7deed; }
+.pages-main .editor-toolbar { background:#f8f9fd; padding:10px; border:1px solid #e4e8f1; border-radius:12px; }
+.kanban-main .kanban-column { border:1px solid #d7deed; border-top:3px solid #8594b5; }
+.kanban-main .kanban-column:nth-child(2) { border-top-color:#8c7bdb; }
+.kanban-main .kanban-column:nth-child(3) { border-top-color:#31946b; }
+.kanban-main .kanban-card { box-shadow:0 3px 12px #18243a0a; }
+.whiteboard-main .whiteboard-canvas { background-color:#fff; background-image:radial-gradient(#d9deeb 1px,transparent 1px); background-size:18px 18px; }
+.resources-main .resources-panel { box-shadow:var(--cs-shadow); }
+.resources-main .resources-row:hover { background:#f7f8fc; }

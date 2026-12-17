@@ -8,11 +8,11 @@ import { HocuspocusProvider } from '@hocuspocus/provider';
 import * as Y from 'yjs';
 import { api, ApiError, describe, type PageDocument } from './api';
 import { MAX_DRAFT_BYTES, readDrafts, saveDraft, type DraftScope } from '../offline-store';
+import { collaborationUrl } from '../../transport';
 
 type Identity = { id: string; displayName: string };
 type Room = { doc: Y.Doc; provider: HocuspocusProvider; user: { name: string; color: string } };
 type Durable = { digest: string; snapshotDigest: string; persistedAt: string; version: number };
-const WS = 'ws://127.0.0.1:1235/api/collaboration';
 const colors = ['#5144b6', '#126b72', '#9f4035', '#8b4b10', '#22623b'];
 async function localDigest(doc: Y.Doc) {
   const bytes = new Uint8Array(Y.encodeSnapshot(Y.snapshot(doc)));
@@ -254,7 +254,7 @@ export function CollaborativeEditor({ initial, endpoint, onDirty }: { initial: P
       });
       const user = { name: identity.displayName, color: colors[parseInt(identity.id.slice(0, 2), 16) % colors.length] };
       const hp = new HocuspocusProvider({
-        url: WS, name: initial.id, document: ydoc,
+        url: collaborationUrl(), name: initial.id, document: ydoc,
         // This is a public identity binding, not a credential. The server
         // checks it against the HttpOnly cookie on every authentication.
         token: identity.id,

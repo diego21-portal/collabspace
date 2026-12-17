@@ -1,4 +1,10 @@
 # Changelog
+## 1.0.0 — candidato Integrated Platform
+- Portada de producto, sistema visual responsive y accesos directos por workspace. Se conservan los flujos y controles originales.
+- Modo HTTPS explícito con transporte REST/WSS de mismo origen, cookie Secure, origen fijo y Swagger no publicado.
+- Contenedores de aplicación, migración única, PostgreSQL privado y Caddy con allowlist; prueba de despliegue TLS independiente en CI.
+- Sin nuevas dependencias JavaScript, sin cambios de schema ni migraciones anteriores. Pendiente de validación integral y piloto real.
+
 ## 0.10.0 — candidato Security, Performance & Observability
 - Parser de sesión común HTTP/WS, rechazo de texto no representable en PostgreSQL y respuesta 413 en borde de carga.
 - Cabeceras defensivas, admisión HTTP finita, límites de concurrencia y timeouts DB/HTTP, cap TCP privado.
