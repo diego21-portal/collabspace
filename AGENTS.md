@@ -40,3 +40,9 @@
 - Reintentar la transacción completa ante P2034 con máximo cinco intentos, sin bajar Serializable ni repetir efectos externos. Mantener las pruebas de concurrencia explícitas aunque las suites HTTP se ejecuten secuencialmente.
 - Comentarios e historial son operaciones REST autenticadas con scope de página/workspace; autor desde sesión, resolución por autor u OWNER. Checkpoints de JSON persistido, no de borradores ni contenido enviado por cliente; nunca sobrescribir el estado binario Yjs. Sin restauración destructiva ni comentarios offline.
 - Ejecutar clean:build, check, test:api, test:e2e y test:e2e:pages:compiled, además de audit; inspeccionar traces ante fallos, no aumentar timeouts a ciegas. No publicar/mergear/etiquetar sin autorización y CI verde.
+
+## v0.7.0 — Collaborative Kanban
+- Base main c479282f, PR #5 y CI de merge 49907675899 exitosos. No revertir el registro ECR Public ni la corrección de conflictos del adaptador PostgreSQL.
+- Kanban es REST autenticado y separado de Yjs; toda mutación comprueba membresía y revisión. Usar retrySerializable/isSerializableConflict existentes, sin reintentar errores de validación. FK de asignación restringida a la membresía del mismo workspace.
+- Conservar Node 26, pnpm 10.28.2, lockfile, .env, datos, pruebas existentes. Migración aditiva 202612160002_kanban. No restablecer la base ni usar down -v.
+- Ejecutar check, test:api, test:e2e y test:e2e:pages:compiled tras compilar. Validar CI de PR y de main antes del tag; reportar evidencia real. No desplegar ni publicar directamente sin autorización.
