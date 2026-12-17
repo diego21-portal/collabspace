@@ -9,8 +9,9 @@ export default function WorkspacesPage() {
       <Link className="brand" href="/workspaces"><span className="mark">C</span><div>CollabSpace<small>Team workspace</small></div></Link>
       <p className="section-label">GENERAL</p>
       <span className="workspace-active">▦ Mis espacios</span>
+      <Link href="/workspaces/search">Búsqueda global</Link>
       <Link href="/">↗ Laboratorio CRDT (público local)</Link>
-      <div className="side-note">v0.8.0 · Whiteboard<br/>Entorno de desarrollo local</div>
+      <div className="side-note">v0.9.0 · Search & Files<br/>Entorno de desarrollo local</div>
     </aside>
     <main className="workspace-main">
       <header className="workspace-top"><span>CollabSpace / Workspaces</span><span className="tag">Local · PostgreSQL</span></header>
