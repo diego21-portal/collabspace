@@ -48,7 +48,7 @@ export function GlobalSearch() {
     } catch (reason) { if (mounted.current) { setError(describe(reason)); if (accessDenied(reason)) setResult(null); } }
     finally { pending.current = false; if (mounted.current) setBusy(false); }
   }
-  return <main className="resources-main"><header className="workspace-top"><Link href="/workspaces">← Mis espacios</Link><span>Search · v0.9.0</span></header><div className="resources-content">
+  return <main className="resources-main"><header className="workspace-top"><Link href="/workspaces">← Mis espacios</Link><span>Search · v1.0.0</span></header><div className="resources-content">
     <div className="resources-heading"><div><p className="eyebrow">COLLABSPACE SEARCH</p><h1>Búsqueda global</h1><p className="muted">Documentos, tareas, nodos de diagramas y nombres de archivos de tus espacios.</p></div></div>
     <section className="resources-panel"><form onSubmit={search}><label htmlFor="global-query">Buscar recursos</label><input id="global-query" value={query} onChange={event => setQuery(event.target.value)} minLength={2} maxLength={80} required disabled={busy}/><button disabled={busy}>Buscar</button></form><p className="muted">Busca texto persistido y nombres, no borradores ni contenido binario. Hasta 50 resultados en tus 100 espacios más recientes.</p></section>
     {busy && <p role="status">Procesando…</p>}{error && <p role="alert" className="workspace-error">{error}</p>}

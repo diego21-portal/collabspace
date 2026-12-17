@@ -1,7 +1,8 @@
+import { API_BASE } from '../transport';
 import { ApiError } from './[workspaceId]/api';
 
 export async function resourceRequest(path: string, method = 'GET', body?: FormData) {
-  const response = await fetch(`http://127.0.0.1:3001/api${path}`, { method, body, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  const response = await fetch(`${API_BASE}${path}`, { method, body, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000) });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     const message = Array.isArray(data.message) ? data.message.join(' · ') : data.message;

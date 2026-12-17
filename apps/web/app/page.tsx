@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { Lab } from './lab';
+import { PROXY_MODE } from './transport';
+import { Welcome } from './welcome/welcome';
 export default function Home() {
+  if (PROXY_MODE) return <Welcome />;
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><span className="mark">C</span><div>CollabSpace<small>Engineering workspace</small></div></div>

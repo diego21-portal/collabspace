@@ -1,0 +1,3 @@
+{$COLLABSPACE_SITE} {
+    import /etc/caddy/routes.caddy
+}

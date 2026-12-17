@@ -2,11 +2,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Database } from '../database.js';
+import { deploymentConfig } from '../deployment/config.js';
 
 import { COOKIE, readSessionToken } from './session-token.js';
 export { COOKIE } from './session-token.js';
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const cookieOptions = { httpOnly: true, sameSite: 'strict' as const, secure: false, path: '/api' };
+const cookieOptions = () => ({ httpOnly: true, sameSite: 'strict' as const, secure: deploymentConfig().proxied, path: '/api' });
 export const publicUser = { id: true, email: true, displayName: true } as const;
 export type AuthenticatedRequest = Request & { account: { id: string; email: string; displayName: string } };
 function digest(token: string) { return createHash('sha256').update(token).digest('hex'); }
@@ -23,12 +24,12 @@ export class Sessions {
       if (previous) await tx.session.deleteMany({ where: { tokenHash: digest(previous) } });
       await tx.session.create({ data: { tokenHash: digest(token), userId, expiresAt: new Date(Date.now() + TTL_MS) } });
     });
-    res.cookie(COOKIE, token, { ...cookieOptions, maxAge: TTL_MS });
+    res.cookie(COOKIE, token, { ...cookieOptions(), maxAge: TTL_MS });
   }
   async revoke(req: Request, res: Response) {
     const token = readToken(req);
     if (token) await this.db.session.deleteMany({ where: { tokenHash: digest(token) } });
-    res.clearCookie(COOKIE, cookieOptions);
+    res.clearCookie(COOKIE, cookieOptions());
   }
   async identify(req: Request) {
     const token = readToken(req);

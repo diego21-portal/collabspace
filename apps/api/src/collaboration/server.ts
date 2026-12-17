@@ -5,13 +5,14 @@ import type { Database } from '../database.js';
 import { readSessionToken } from '../auth/session-token.js';
 import { checkUpdate, FIELD, MAX_STATE_BYTES, snapshot } from './state.js';
 
-const ORIGIN = 'http://127.0.0.1:3000';
+import { deploymentConfig } from '../deployment/config.js';
 export const PRIVATE_PORT = 1235;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Context = { tokenHash: string; userId: string; name: string; pageId: string };
 const color = (id: string) => ['#5144b6', '#126b72', '#9f4035', '#8b4b10', '#22623b'][parseInt(id.slice(0, 2), 16) % 5];
 function denied(): never { throw new Error('Document access denied'); }
 export function createPrivateServer(db: Database, port = PRIVATE_PORT) {
+  const deployment = deploymentConfig();
   const active = new Map<string, Context>();
   async function authorize(tokenHash: string, pageId: string) {
     const session = await db.session.findUnique({ where: { tokenHash }, select: { expiresAt: true, user: { select: { id: true, displayName: true } } } });
@@ -21,16 +22,16 @@ export function createPrivateServer(db: Database, port = PRIVATE_PORT) {
     return { tokenHash, userId: session.user.id, name: session.user.displayName, pageId };
   }
   const server = new Server<Context>({
-    name: 'collabspace-private', address: '127.0.0.1', port, stopOnSignals: false,
+    name: 'collabspace-private', address: deployment.bind, port, stopOnSignals: false,
     debounce: 350, maxDebounce: 1500,
     websocketOptions: { maxPayload: MAX_STATE_BYTES + 16384 },
     async onUpgrade({ request, socket }) {
-      if (request.headers.origin !== ORIGIN || request.url?.split('?')[0] !== '/api/collaboration') {
+      if (request.headers.origin !== deployment.origin || request.url?.split('?')[0] !== '/api/collaboration') {
         socket.destroy(); return Promise.reject(); // Empty rejection stops Hocuspocus upgrade without throwing from Node's event handler.
       }
     },
     async onAuthenticate({ documentName, requestHeaders, token: claimedAccountId }) {
-      if (!uuid.test(documentName) || requestHeaders.get('origin') !== ORIGIN) return denied();
+      if (!uuid.test(documentName) || requestHeaders.get('origin') !== deployment.origin) return denied();
       // Host-only HttpOnly cookie; ports do not scope cookies. The WS path is under /api.
       const token = readSessionToken(requestHeaders.get('cookie') ?? undefined);
       if (!token) return denied();
