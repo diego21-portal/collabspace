@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "packageManager": "pnpm@10.28.2",
   "engines": {
-    "node": ">=26 <27"
+    "node": "^24.0.0 || ^26.0.0"
   },
   "scripts": {
     "dev": "pnpm -r --parallel --filter @collabspace/web --filter @collabspace/collaboration --filter @collabspace/api dev",
@@ -25,7 +25,12 @@
     "db:generate": "pnpm --filter @collabspace/api db:generate",
     "audit:deps": "pnpm audit --audit-level=high",
     "bench:http": "node scripts/bench-http.mjs",
-    "ops:sessions": "pnpm --filter @collabspace/api exec node scripts/prune-sessions.mjs"
+    "ops:sessions": "pnpm --filter @collabspace/api exec node scripts/prune-sessions.mjs",
+    "dev:mobile": "pnpm --filter @collabspace/mobile dev",
+    "dev:mobile:tunnel": "pnpm --filter @collabspace/mobile dev:tunnel",
+    "check:mobile": "pnpm --filter @collabspace/mobile check",
+    "build:mobile": "pnpm --filter @collabspace/mobile build",
+    "test:mobile": "pnpm --filter @collabspace/mobile test"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

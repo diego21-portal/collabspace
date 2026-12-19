@@ -1,0 +1,75 @@
+name: CollabSpace Mobile CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/mobile-ci.yml'
+
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/mobile-ci.yml'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-quality:
+    name: Mobile Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: Install pnpm
+        run: npm install -g pnpm@10.28.2
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm --filter @collabspace/mobile lint
+
+      - name: Typecheck
+        run: pnpm --filter @collabspace/mobile typecheck
+
+      - name: Unit tests
+        run: pnpm --filter @collabspace/mobile test
+
+      - name: Check Expo dependencies
+        run: pnpm --filter @collabspace/mobile exec expo install --check
+
+      - name: Android bundle
+        run: pnpm --filter @collabspace/mobile exec expo export --platform android
+
+      - name: Upload Android bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: collabspace-mobile-android-bundle
+          path: apps/mobile/dist/
+          retention-days: 7
+          if-no-files-found: error
