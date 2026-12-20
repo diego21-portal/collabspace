@@ -22,6 +22,9 @@ terraform fmt -check -recursive "${TF_ROOT}"
 
 TARGETS=(
   "modules/deployment-contract"
+  "modules/aws-network"
+  "modules/aws-security"
+  "modules/aws-compute"
   "environments/local"
   "environments/aws"
   "environments/oci"

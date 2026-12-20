@@ -20,6 +20,6 @@ locals {
     region        = var.region
     instance_type = lookup(local.instance_types, var.architecture, null)
     deployment    = module.deployment.deployment
-    provisioning  = false
+    provisioning  = var.provision_infrastructure
   }
 }
