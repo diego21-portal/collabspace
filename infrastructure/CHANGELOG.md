@@ -2,6 +2,23 @@
 
 All notable cloud infrastructure changes are documented here.
 
+## [0.2.0]
+
+### Added
+
+- Modular AWS networking, security and compute.
+- EC2 AMD64 and ARM64 configurations.
+- Encrypted GP3 storage and mandatory IMDSv2.
+- IAM instance profile and CloudWatch CPU alarm.
+- Docker bootstrap through cloud-init.
+- AWS infrastructure tests and CI integration.
+- AWS architecture, FinOps and release documentation.
+
+### Security
+
+- Restricted SSH and HTTPS access.
+- Cloud provisioning disabled by default.
+
 ## [0.1.1]
 
 ### Fixed

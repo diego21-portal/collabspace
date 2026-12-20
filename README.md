@@ -6,12 +6,13 @@
 |-----------|---------|--------|
 | Platform | v1.0.0 | Released - restricted deployment |
 | Mobile | v0.1.0 | Foundations - development paused |
-| Cloud | v0.1.1 | Infrastructure Foundations |
+| Cloud | v0.2.0 | AWS Infrastructure Engineering |
 
 ### Releases
 
 - [Platform v1.0.0](https://github.com/diego21-portal/collabspace/releases/tag/v1.0.0)
 - [Mobile v0.1.0](https://github.com/diego21-portal/collabspace/releases/tag/mobile-v0.1.0)
+- [Cloud v0.2.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.2.0)
 - [Cloud v0.1.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.1.0)
 
 ### Continuous Integration

@@ -16,6 +16,11 @@ required = [
     "docs/cloud/adr/0001-cloud-agnostic-foundations.md",
     "docs/cloud/releases/v0.1.0.md",
     "docs/cloud/releases/v0.1.1.md",
+    "docs/cloud/aws.md",
+    "docs/cloud/cost-management.md",
+    "docs/cloud/adr/0002-aws-single-instance.md",
+    "docs/cloud/releases/v0.2.0.md",
+
 ]
 
 errors = []
