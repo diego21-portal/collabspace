@@ -31,3 +31,33 @@ variable "allowed_cidrs" {
   description = "Explicitly permitted client networks."
   type        = set(string)
 }
+
+variable "provision_infrastructure" {
+  description = "Enable AWS infrastructure resources."
+  type        = bool
+  default     = false
+}
+
+variable "availability_zone" {
+  description = "AWS availability zone."
+  type        = string
+  default     = "us-east-1a"
+}
+
+variable "vpc_cidr" {
+  description = "AWS VPC IPv4 network."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "admin_cidrs" {
+  description = "Authorized administrative SSH networks."
+  type        = set(string)
+  default     = []
+}
+
+variable "ssh_public_key" {
+  description = "Administrator public SSH key."
+  type        = string
+  default     = ""
+}

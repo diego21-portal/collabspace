@@ -1,0 +1,74 @@
+#cloud-config
+
+package_update: true
+package_upgrade: false
+
+timezone: UTC
+disable_root: true
+ssh_pwauth: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - git
+  - jq
+  - openssl
+  - unattended-upgrades
+
+write_files:
+  - path: /etc/collabspace/environment
+    owner: root:root
+    permissions: '0644'
+    content: |
+      PROJECT=collabspace
+      PLATFORM_VERSION=1.0.0
+      CLOUD_VERSION=0.2.0
+      CLOUD_PROVIDER=aws
+
+  - path: /usr/local/sbin/collabspace-bootstrap
+    owner: root:root
+    permissions: '0750'
+    content: |
+      #!/usr/bin/env bash
+      set -Eeuo pipefail
+
+      install -d -m 0755 /etc/apt/keyrings
+
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+        -o /etc/apt/keyrings/docker.asc
+
+      chmod a+r /etc/apt/keyrings/docker.asc
+
+      . /etc/os-release
+
+      ARCH="$(dpkg --print-architecture)"
+
+      echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
+        > /etc/apt/sources.list.d/docker.list
+
+      apt-get update
+
+      apt-get install -y \
+        docker-ce \
+        docker-ce-cli \
+        containerd.io \
+        docker-buildx-plugin \
+        docker-compose-plugin
+
+      systemctl enable --now docker
+      systemctl enable --now unattended-upgrades
+
+      install -d -m 0750 /opt/collabspace
+      install -d -m 0750 /var/lib/collabspace
+      install -d -m 0750 /var/log/collabspace
+
+      docker version
+      docker compose version
+
+      touch /var/lib/collabspace/bootstrap-complete
+
+runcmd:
+  - [/usr/local/sbin/collabspace-bootstrap]
+
+final_message: "Cloud-init completed. Inspect bootstrap status before deploying CollabSpace."
