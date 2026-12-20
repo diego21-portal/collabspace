@@ -1,4 +1,37 @@
-# CollabSpace — v1.0.0 release candidate
+# CollabSpace
+
+## Project Components
+
+| Component | Version | Status |
+|-----------|---------|--------|
+| Platform | v1.0.0 | Released - restricted deployment |
+| Mobile | v0.1.0 | Foundations - development paused |
+| Cloud | v0.1.1 | Infrastructure Foundations |
+
+### Releases
+
+- [Platform v1.0.0](https://github.com/diego21-portal/collabspace/releases/tag/v1.0.0)
+- [Mobile v0.1.0](https://github.com/diego21-portal/collabspace/releases/tag/mobile-v0.1.0)
+- [Cloud v0.1.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.1.0)
+
+### Continuous Integration
+
+[![Infrastructure CI](https://github.com/diego21-portal/collabspace/actions/workflows/infrastructure-ci.yml/badge.svg)](https://github.com/diego21-portal/collabspace/actions/workflows/infrastructure-ci.yml)
+
+### Cloud Engineering
+
+CollabSpace Cloud provides provider-independent infrastructure
+contracts and AWS and Oracle OCI foundations using Terraform.
+
+- [Infrastructure](infrastructure/README.md)
+- [Cloud Architecture](docs/cloud/architecture.md)
+- [Cloud Roadmap](docs/cloud/roadmap.md)
+- [Infrastructure Security](infrastructure/SECURITY.md)
+
+Cloud foundations are validated without provisioning real
+cloud resources. Production cloud deployment remains unverified.
+
+
 
 Plataforma de documentación colaborativa. v0.4.0 incorpora coedición autenticada Tiptap/Yjs, persistencia de snapshots en PostgreSQL y presencia. Mantiene modo REST de páginas no convertidas y laboratorio CRDT de v0.1.0. v0.5.0 añade copias locales optativas en IndexedDB, edición offline de documentos colaborativos ya abiertos y recuperación tras volver a autenticarte. v0.6.0 incorpora comentarios de página y versiones persistidas con nombre, accesibles desde Abrir revisión. v0.7.0 incorpora un tablero Kanban privado por workspace, accesible desde el árbol de páginas. v0.8.0 añade una pizarra privada con nodos, conexiones y guardado explícito de revisiones. v0.9.0 incorpora búsqueda global de recursos persistidos, archivos privados y exportación JSON. v0.10.0 endurece HTTP/WS, validación de texto, límites, métricas y operación local.
 

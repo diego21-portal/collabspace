@@ -4,7 +4,7 @@ Cloud infrastructure engineering for CollabSpace Platform.
 
 ## Version
 
-Cloud v0.1.0 - Infrastructure Foundations
+Cloud v0.1.1 - Infrastructure Foundations
 
 Platform compatibility target: v1.0.0.
 

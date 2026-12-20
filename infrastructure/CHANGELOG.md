@@ -2,6 +2,18 @@
 
 All notable cloud infrastructure changes are documented here.
 
+## [0.1.1]
+
+### Fixed
+
+- Cloud architecture documentation.
+- Missing architecture decision record.
+- Root README and documentation navigation.
+
+### Added
+
+- Automated documentation integrity checks.
+
 ## [0.1.0]
 
 ### Added
