@@ -1,0 +1,64 @@
+name: Infrastructure CI
+
+on:
+  pull_request:
+    paths:
+      - 'infrastructure/**'
+      - 'docs/cloud/**'
+      - '.github/workflows/infrastructure-ci.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'infrastructure/**'
+      - 'docs/cloud/**'
+      - '.github/workflows/infrastructure-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infrastructure-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terraform:
+    name: Terraform Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.17.3'
+          terraform_wrapper: false
+
+      - name: Validate shell syntax
+        run: bash -n infrastructure/scripts/validate.sh
+
+      - name: Validate infrastructure
+        run: bash infrastructure/scripts/validate.sh
+
+  cloud-init:
+    name: Cloud-init Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install cloud-init
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cloud-init
+
+      - name: Validate cloud-init schema
+        run: |
+          cloud-init schema \
+            --config-file infrastructure/cloud-init/bootstrap.yaml

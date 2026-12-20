@@ -1,0 +1,59 @@
+# CollabSpace Cloud Infrastructure
+
+Cloud infrastructure engineering for CollabSpace Platform.
+
+## Version
+
+Cloud v0.1.0 - Infrastructure Foundations
+
+Platform compatibility target: v1.0.0.
+
+## Objectives
+
+- Provider-independent deployment contracts.
+- AWS and Oracle Cloud provider foundations.
+- Reproducible infrastructure configuration.
+- Credential-free infrastructure testing.
+- Secure Linux bootstrap configuration.
+- Automated infrastructure validation.
+
+## Directory structure
+
+- terraform/modules: shared infrastructure modules.
+- terraform/environments: provider-specific configurations.
+- cloud-init: Linux bootstrap configuration.
+- scripts: infrastructure automation.
+
+## Supported deployment targets
+
+- Local validation.
+- Amazon Web Services.
+- Oracle Cloud Infrastructure.
+
+## Requirements
+
+- Terraform 1.9 or newer, below 2.0.
+- Bash.
+- Internet access for provider installation.
+
+CI uses Terraform 1.17.3.
+
+## Validation
+
+From the repository root:
+
+    bash infrastructure/scripts/validate.sh
+
+## Security
+
+No cloud credentials are required for the test suite.
+No cloud resources are provisioned by this release.
+
+See SECURITY.md for infrastructure security requirements.
+
+## Current limitations
+
+- No cloud networking or compute resources are created.
+- No production cloud deployment has been validated.
+- Cloud-init is a foundation, not a complete application installer.
+- Provider-specific resource provisioning is planned for future releases.

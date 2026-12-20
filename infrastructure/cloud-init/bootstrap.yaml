@@ -1,0 +1,35 @@
+#cloud-config
+
+package_update: true
+package_upgrade: false
+
+timezone: UTC
+
+disable_root: true
+ssh_pwauth: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - git
+  - jq
+  - openssl
+  - unattended-upgrades
+
+write_files:
+  - path: /etc/collabspace/environment
+    owner: root:root
+    permissions: '0644'
+    content: |
+      PROJECT=collabspace
+      PLATFORM_VERSION=1.0.0
+      CLOUD_FOUNDATION_VERSION=0.1.0
+
+runcmd:
+  - [install, -d, -m, '0750', /opt/collabspace]
+  - [install, -d, -m, '0750', /var/lib/collabspace]
+  - [install, -d, -m, '0750', /var/log/collabspace]
+  - [systemctl, enable, --now, unattended-upgrades.service]
+
+final_message: "CollabSpace cloud foundation bootstrap completed."
