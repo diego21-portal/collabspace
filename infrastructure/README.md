@@ -57,3 +57,17 @@ See SECURITY.md for infrastructure security requirements.
 - No production cloud deployment has been validated.
 - Cloud-init is a foundation, not a complete application installer.
 - Provider-specific resource provisioning is planned for future releases.
+
+
+## AWS Infrastructure Engineering - v0.2.0
+
+AWS infrastructure now includes modular networking,
+security, compute, encrypted storage, IAM and monitoring.
+
+- [AWS Infrastructure](../docs/cloud/aws.md)
+- [Cloud Architecture](../docs/cloud/architecture.md)
+- [Cost Management](../docs/cloud/cost-management.md)
+- [Release Notes](../docs/cloud/releases/v0.2.0.md)
+
+Provisioning remains disabled by default.
+Live AWS deployment remains unverified.

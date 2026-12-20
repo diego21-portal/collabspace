@@ -1,68 +1,81 @@
 # CollabSpace Cloud Architecture
 
-## Status
+## Current Version
 
-Infrastructure Foundations - v0.1.1
+Cloud v0.2.0 - AWS Infrastructure Engineering
 
 ## Architecture Strategy
 
 CollabSpace uses a cloud-agnostic application architecture
 with provider-specific infrastructure implementations.
 
-The existing Docker and Caddy deployment remains the
-application runtime foundation.
-
 ## Logical Architecture
 
 ~~~mermaid
 flowchart TD
     GitHub[GitHub Repository] --> CI[Infrastructure CI]
-    CI --> Contract[Terraform Deployment Contract]
+    CI --> Contract[Deployment Contract]
     Contract --> Local[Local Validation]
-    Contract --> AWS[AWS Foundation]
-    Contract --> OCI[OCI Foundation]
-    AWS -. Future provisioning .-> Bootstrap[Cloud-init]
-    OCI -. Future provisioning .-> Bootstrap
-    Bootstrap -. Future integration .-> Runtime[Docker Runtime]
-    Runtime --> Caddy[Caddy Reverse Proxy]
-    Caddy --> Web[Next.js]
-    Caddy --> API[NestJS]
-    API --> DB[PostgreSQL]
+    Contract --> AWS[AWS Environment]
+    Contract --> OCI[OCI Foundations]
+
+    subgraph AWS_Infrastructure
+        AWS --> Network[VPC and Public Subnet]
+        Network --> Security[Security Groups]
+        Security --> Compute[EC2 Instance]
+        Compute --> EBS[Encrypted EBS]
+        Compute --> IAM[IAM Instance Profile]
+        Compute --> Monitoring[CloudWatch]
+        Compute --> Bootstrap[Cloud-init]
+    end
+
+    Bootstrap --> Docker[Docker Engine]
+
+    subgraph Target_Application_Runtime
+        Docker -. Future deployment .-> Caddy[Caddy]
+        Caddy --> Web[Next.js]
+        Caddy --> API[NestJS]
+        API --> DB[PostgreSQL]
+    end
 ~~~
 
 ## Architecture Layers
 
-1. Application layer.
-2. Container runtime layer.
-3. Operating system bootstrap layer.
-4. Infrastructure as Code layer.
-5. Cloud provider layer.
-6. Continuous integration and validation layer.
+1. Application.
+2. Container runtime.
+3. Operating system bootstrap.
+4. Infrastructure as Code.
+5. Cloud provider resources.
+6. Continuous integration and testing.
+
+## Implementation Status
+
+| Component | Status |
+|---|---|
+| Shared deployment contract | Implemented |
+| AWS networking | Implemented |
+| AWS security | Implemented |
+| AWS compute | Implemented |
+| AWS cloud-init | Implemented |
+| OCI infrastructure | Foundations only |
+| Kubernetes | Planned |
+| Live AWS deployment | Unverified |
 
 ## Security Principles
 
 - Explicit network allowlists.
 - Least-privilege identities.
-- Private database networks.
+- Encrypted storage.
+- Mandatory IMDSv2.
+- Private application database networking.
 - No credentials in source control.
-- No automatic cloud provisioning.
-- Reproducible infrastructure configuration.
-
-## Validation Strategy
-
-Terraform tests validate the shared deployment contract.
-Mock providers validate AWS and OCI configurations.
-GitHub Actions validates Terraform and cloud-init.
-
-## Current Limitations
-
-- No real cloud resources are provisioned.
-- Production cloud deployment remains unverified.
-- Cloud-init is not a complete application installer.
+- No unauthorized cloud provisioning.
 
 ## Related Documentation
 
-- [Infrastructure README](../../infrastructure/README.md)
-- [Architecture Decision Record](adr/0001-cloud-agnostic-foundations.md)
+- [AWS Infrastructure](aws.md)
+- [Cost Management](cost-management.md)
 - [Cloud Roadmap](roadmap.md)
-- [Platform Deployment](../deployment.md)
+- [Infrastructure README](../../infrastructure/README.md)
+- [ADR 0001](adr/0001-cloud-agnostic-foundations.md)
+- [ADR 0002](adr/0002-aws-single-instance.md)
