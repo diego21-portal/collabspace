@@ -2,6 +2,16 @@
 
 All notable cloud infrastructure changes are documented here.
 
+
+## [0.3.0]
+
+### Added
+
+- Modular OCI networking, security and compute.
+- AMD64 and ARM64 compute configurations.
+- OCI bootstrap and infrastructure tests.
+- OCI architecture documentation and ADR.
+
 ## [0.2.0]
 
 ### Added

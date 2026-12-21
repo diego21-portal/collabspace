@@ -20,6 +20,6 @@ locals {
     region       = var.region
     shape        = lookup(local.compute_shapes, var.architecture, null)
     deployment   = module.deployment.deployment
-    provisioning = false
+    provisioning = var.provision_infrastructure
   }
 }

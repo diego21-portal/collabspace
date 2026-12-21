@@ -6,7 +6,7 @@
 |-----------|---------|--------|
 | Platform | v1.0.0 | Released - restricted deployment |
 | Mobile | v0.1.0 | Foundations - development paused |
-| Cloud | v0.2.0 | AWS Infrastructure Engineering |
+| Cloud | v0.3.0 | Oracle Cloud Infrastructure Engineering |
 
 ### Releases
 
