@@ -79,3 +79,12 @@ flowchart TD
 - [Infrastructure README](../../infrastructure/README.md)
 - [ADR 0001](adr/0001-cloud-agnostic-foundations.md)
 - [ADR 0002](adr/0002-aws-single-instance.md)
+
+
+## OCI Infrastructure - v0.3.0
+
+OCI now includes provider-specific network,
+security and compute modules.
+
+See [OCI Infrastructure](oci.md) and
+[ADR 0003](adr/0003-oci-multicloud.md).

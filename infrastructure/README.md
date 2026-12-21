@@ -71,3 +71,11 @@ security, compute, encrypted storage, IAM and monitoring.
 
 Provisioning remains disabled by default.
 Live AWS deployment remains unverified.
+
+
+## OCI Infrastructure Engineering - v0.3.0
+
+- [OCI Infrastructure](../docs/cloud/oci.md)
+- [Release Notes](../docs/cloud/releases/v0.3.0.md)
+
+Real provisioning remains disabled by default.

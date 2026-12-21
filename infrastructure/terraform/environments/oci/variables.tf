@@ -31,3 +31,38 @@ variable "allowed_cidrs" {
   description = "Explicitly permitted client networks."
   type        = set(string)
 }
+
+variable "provision_infrastructure" {
+  type    = bool
+  default = false
+}
+
+variable "compartment_id" {
+  type    = string
+  default = ""
+}
+
+variable "availability_domain" {
+  type    = string
+  default = ""
+}
+
+variable "image_id" {
+  type    = string
+  default = ""
+}
+
+variable "admin_cidrs" {
+  type    = set(string)
+  default = []
+}
+
+variable "ssh_public_key" {
+  type    = string
+  default = ""
+}
+
+variable "vcn_cidr" {
+  type    = string
+  default = "10.30.0.0/16"
+}

@@ -67,6 +67,7 @@ jobs:
           cloud-init schema \
             --config-file infrastructure/cloud-init/bootstrap.yaml
           cloud-init schema --config-file infrastructure/cloud-init/aws-bootstrap.yaml
+          cloud-init schema --config-file infrastructure/cloud-init/oci-bootstrap.yaml
 
   documentation:
     name: Documentation Integrity
