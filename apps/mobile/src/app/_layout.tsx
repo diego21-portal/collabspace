@@ -1,95 +1,42 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, Tabs } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useWindowDimensions } from 'react-native';
+import { Stack } from 'expo-router';
+
 import {
-  House,
-  Layers,
-  Activity,
-  UserCircle,
-} from 'lucide-react-native';
+  AuthProvider,
+  useAuth,
+} from '@/providers/auth-provider';
 
-import { layout, useAppTheme } from '@/theme';
+function RootNavigator() {
+  const { status } = useAuth();
 
-export default function RootLayout() {
-  const { colors, isDark } = useAppTheme();
-  const { width } = useWindowDimensions();
+  const authenticated =
+    status === 'authenticated';
 
-  const isTablet = width >= layout.tabletBreakpoint;
-  const baseTheme = isDark ? DarkTheme : DefaultTheme;
-
-  const navigationTheme = {
-    ...baseTheme,
-    colors: {
-      ...baseTheme.colors,
-      primary: colors.primary,
-      background: colors.background,
-      card: colors.surface,
-      text: colors.text,
-      border: colors.border,
-      notification: colors.primary,
-    },
-  };
+  const unauthenticated =
+    status === 'unauthenticated';
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarPosition: isTablet ? 'left' : 'bottom',
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.textSecondary,
-          tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-          },
-          tabBarLabelStyle: {
-            fontSize: 12,
-            fontWeight: '600',
-          },
-        }}
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected
+        guard={!authenticated && !unauthenticated}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Home',
-            tabBarIcon: ({ color, size }) => (
-              <House color={color} size={size} />
-            ),
-          }}
-        />
+        <Stack.Screen name="session" />
+      </Stack.Protected>
 
-        <Tabs.Screen
-          name="workspaces"
-          options={{
-            title: 'Workspaces',
-            tabBarIcon: ({ color, size }) => (
-              <Layers color={color} size={size} />
-            ),
-          }}
-        />
+      <Stack.Protected guard={unauthenticated}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
 
-        <Tabs.Screen
-          name="activity"
-          options={{
-            title: 'Activity',
-            tabBarIcon: ({ color, size }) => (
-              <Activity color={color} size={size} />
-            ),
-          }}
-        />
+      <Stack.Protected guard={authenticated}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: 'Profile',
-            tabBarIcon: ({ color, size }) => (
-              <UserCircle color={color} size={size} />
-            ),
-          }}
-        />
-      </Tabs>
-    </ThemeProvider>
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootNavigator />
+    </AuthProvider>
   );
 }

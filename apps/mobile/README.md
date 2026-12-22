@@ -108,3 +108,31 @@ credentials, private keys or authentication tokens.
 ## Repository
 
 https://github.com/diego21-portal/collabspace
+
+## Authentication — v0.2.0
+
+The mobile application shares the existing CollabSpace
+identity and session database.
+
+Native clients authenticate through:
+
+- POST /api/auth/mobile/login
+- POST /api/auth/register
+- GET /api/auth/me
+- POST /api/auth/logout
+
+Native opaque session tokens are stored using
+Expo SecureStore. Web clients retain cookie-based
+authentication.
+
+Configure EXPO_PUBLIC_API_URL with the trusted HTTPS
+deployment origin, without a trailing /api prefix.
+
+Never store passwords, session tokens or deployment
+credentials in environment files committed to Git.
+
+Registration creates an account. Users subsequently
+sign in using their credentials.
+
+Workspace synchronization, offline editing and
+real-time collaboration are outside this release.
