@@ -95,7 +95,17 @@ export function AuthProvider({
   }, []);
 
   useEffect(() => {
-    void restore();
+    let cancelled = false;
+
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        return restore();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [restore]);
 
   const retryRestore = useCallback(async () => {
