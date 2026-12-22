@@ -45,6 +45,19 @@ export class AuthController {
     await this.sessions.issue(user.id, req, res);
     return user;
   }
+  @Post('mobile/login') @HttpCode(200)
+  async mobileLogin(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = await this.auth.login(dto);
+    const token = await this.sessions.issueNative(user.id);
+
+    res.setHeader('Cache-Control', 'no-store');
+
+    return { user, token };
+  }
+
   @Get('me') @UseGuards(SessionGuard) @ApiCookieAuth(COOKIE)
   me(@Req() req: AuthenticatedRequest) { return req.account; }
   @Post('logout') @HttpCode(204)

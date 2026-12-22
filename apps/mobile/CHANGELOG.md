@@ -1,3 +1,27 @@
+## [0.2.0] - Unreleased
+
+### Added
+
+- Native authentication using opaque session tokens.
+- Secure session storage with Expo SecureStore.
+- Login and registration forms.
+- Authentication context and session restoration.
+- Protected navigation with Expo Router.
+- Authenticated user profile and logout.
+- Authentication validation and response tests.
+
+### Changed
+
+- Preserved existing web cookie authentication.
+- Updated mobile application version to 0.2.0.
+- Extended the shared backend session transport.
+
+### Limitations
+
+- Workspace synchronization remains out of scope.
+- Device-level authentication and session integration
+  must be verified before release.
+
 # Changelog
 
 All notable changes to CollabSpace Mobile will be

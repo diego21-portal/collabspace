@@ -13,6 +13,7 @@ export type RequestOptions = {
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  credentials?: RequestCredentials;
 };
 
 export class ApiClient {
@@ -70,6 +71,7 @@ export class ApiClient {
     try {
       const response = await fetch(url.toString(), {
         method: options.method ?? 'GET',
+        credentials: options.credentials ?? 'omit',
         headers: {
           Accept: 'application/json',
           ...(options.body !== undefined
