@@ -55,7 +55,6 @@ export function AuthProvider({
     if (operation.current) return;
 
     operation.current = true;
-    setStatus('loading');
 
     try {
       token.current = await readSession();
@@ -97,6 +96,13 @@ export function AuthProvider({
 
   useEffect(() => {
     void restore();
+  }, [restore]);
+
+  const retryRestore = useCallback(async () => {
+    if (operation.current) return;
+
+    setStatus('loading');
+    await restore();
   }, [restore]);
 
   const login = useCallback(
@@ -177,7 +183,7 @@ export function AuthProvider({
         login,
         register,
         logout,
-        restore,
+        restore: retryRestore,
       }}
     >
       {children}
