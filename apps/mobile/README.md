@@ -136,3 +136,45 @@ sign in using their credentials.
 
 Workspace synchronization, offline editing and
 real-time collaboration are outside this release.
+
+## Workspace Management — v0.3.0
+
+The mobile application integrates the existing
+authenticated workspace REST API.
+
+### Supported operations
+
+- GET /api/workspaces
+- POST /api/workspaces
+- GET /api/workspaces/:id
+
+### Features
+
+- Workspace directory.
+- Local case-insensitive search.
+- Workspace creation.
+- Workspace details and membership roles.
+- Loading, empty and error states.
+- Authenticated requests and session verification.
+
+### Architecture
+
+Workspace screens consume a dedicated API service.
+Authentication credentials remain managed by AuthProvider.
+Authorization is enforced by the backend.
+
+The directory is limited to 100 results by the existing API.
+Search operates on the returned directory.
+
+Workspace creation is not automatically retried when
+the operation result is uncertain.
+
+### Out of scope
+
+- Workspace deletion and renaming.
+- Membership administration.
+- Document editing.
+- Offline synchronization.
+- Real-time collaboration.
+
+No new dependencies or database migrations are required.

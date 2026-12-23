@@ -12,6 +12,12 @@ import { Platform } from 'react-native';
 
 import { authApi } from '@/services/api/auth-api';
 import { ApiError } from '@/services/api/api-error';
+import {
+  apiClient,
+  type RequestOptions,
+} from '@/services/api/client';
+import { sessionOptions } from '@/services/api/session-options';
+
 
 import {
   readSession,
@@ -33,6 +39,11 @@ interface AuthContextValue {
   register: (data: RegisterCredentials) => Promise<void>;
   logout: () => Promise<void>;
   restore: () => Promise<void>;
+  request: (
+    path: string,
+    options?: RequestOptions,
+  ) => Promise<unknown>;
+
 }
 
 const AuthContext =
@@ -185,6 +196,46 @@ export function AuthProvider({
     }
   }, []);
 
+  const request = useCallback(
+    async (
+      path: string,
+      options: RequestOptions = {},
+    ): Promise<unknown> => {
+      if (status !== 'authenticated' || operation.current) {
+        throw new ApiError(
+          'UNAUTHORIZED',
+          'An active session is required.',
+        );
+      }
+
+      const currentToken = token.current;
+      const session = sessionOptions(currentToken);
+
+      try {
+        return await apiClient.request(path, {
+          ...options,
+          ...session,
+          headers: {
+            ...options.headers,
+            ...session.headers,
+          },
+        });
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.code === 'UNAUTHORIZED' &&
+          token.current === currentToken &&
+          !operation.current
+        ) {
+          await restore();
+        }
+
+        throw error;
+      }
+    },
+    [status, restore],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -194,6 +245,7 @@ export function AuthProvider({
         register,
         logout,
         restore: retryRestore,
+        request,
       }}
     >
       {children}
