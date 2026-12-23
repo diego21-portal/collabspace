@@ -1,3 +1,34 @@
+## [0.3.0] - Unreleased
+
+### Added
+
+- Authenticated workspace REST integration.
+- Workspace directory and local search.
+- Workspace creation and details.
+- Membership role presentation.
+- Reusable API query hook.
+- Loading, empty and error states.
+- Workspace validation and API contract tests.
+
+### Changed
+
+- Shared authenticated request transport.
+- Session verification after unauthorized responses.
+- Nested workspace navigation.
+- Mobile application version updated to 0.3.0.
+
+### Security
+
+- Preserved opaque native sessions and web cookies.
+- Workspace authorization remains server-side.
+- No automatic retries for uncertain creation results.
+
+### Limitations
+
+- Workspace directory limited to the API's first 100 results.
+- Documents and collaborative editing remain out of scope.
+- Device-level integration requires verification.
+
 ## [0.2.0] - Unreleased
 
 ### Added

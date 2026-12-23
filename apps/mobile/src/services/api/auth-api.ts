@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { apiClient } from './client';
+import { sessionOptions } from './session-options';
 import { ApiError } from './api-error';
 
 import type {
@@ -33,19 +34,6 @@ export function parseUser(value: unknown): AuthUser {
   };
 }
 
-function sessionOptions(token: string | null) {
-  if (Platform.OS === 'web') {
-    return { credentials: 'include' as const };
-  }
-
-  return {
-    credentials: 'omit' as const,
-    headers: token
-      ? { Authorization: `Bearer ${token}` }
-      : undefined,
-  };
-}
-
 export const authApi = {
   async login(credentials: LoginCredentials) {
     const body = {
@@ -69,6 +57,7 @@ export const authApi = {
     const result = await apiClient.post(
       '/api/auth/mobile/login',
       body,
+      sessionOptions(null),
     );
 
     if (
@@ -97,7 +86,7 @@ export const authApi = {
         email: credentials.email.trim().toLowerCase(),
         displayName: credentials.displayName.trim(),
         password: credentials.password,
-      }),
+      }, sessionOptions(null)),
     );
   },
 
