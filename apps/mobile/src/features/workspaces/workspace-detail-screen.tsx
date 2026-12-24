@@ -134,6 +134,29 @@ export function WorkspaceDetailScreen({
           </AppCard>
 
           <AppCard>
+            <Layers
+              size={24}
+              color={colors.primary}
+            />
+
+            <AppText variant="subtitle">
+              Kanban board
+            </AppText>
+
+            <AppText muted>
+              Manage tasks, priorities and assignments.
+            </AppText>
+
+            <AppButton
+              label="Open Kanban"
+              onPress={() => router.push({
+                pathname: '/workspaces/kanban',
+                params: { workspaceId },
+              })}
+            />
+          </AppCard>
+
+          <AppCard>
             <Presentation
               size={24}
               color={colors.primary}
