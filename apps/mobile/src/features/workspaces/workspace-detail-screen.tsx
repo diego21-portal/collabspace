@@ -121,8 +121,16 @@ export function WorkspaceDetailScreen({
             </AppText>
 
             <AppText muted>
-              Coming in Mobile v0.4.0.
+              Manage workspace documents and pages.
             </AppText>
+
+            <AppButton
+              label="Open documents"
+              onPress={() => router.push({
+                pathname: '/workspaces/documents',
+                params: { workspaceId },
+              })}
+            />
           </AppCard>
 
           <AppCard>
