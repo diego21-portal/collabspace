@@ -1,3 +1,20 @@
+## [0.6.0] - Unreleased
+
+### Added
+
+- Workspace Kanban board.
+- Task creation, editing and deletion.
+- Task priorities and member assignments.
+- Task status transitions.
+- Local search and board statistics.
+- Kanban model and API unit tests.
+
+### Security
+
+- Workspace-scoped API validation.
+- Permission-aware task deletion.
+- Optimistic concurrency verification.
+
 ## [0.5.0] - Unreleased
 
 ### Added
