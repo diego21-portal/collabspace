@@ -1,3 +1,22 @@
+## [0.5.0] - Unreleased
+
+### Added
+
+- Native block-based document editor.
+- Paragraph and heading editing.
+- Block-level formatting.
+- List creation.
+- Document content persistence.
+- Unsaved changes navigation protection.
+- Optimistic concurrency handling.
+- Editor and save API unit tests.
+
+### Security
+
+- Document size and structure validation.
+- Preservation of unsupported rich content.
+- Collaborative documents remain read-only.
+
 ## [0.3.0] - Unreleased
 
 ### Added
