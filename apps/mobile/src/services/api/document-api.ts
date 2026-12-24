@@ -1,3 +1,7 @@
+import {
+  validateEditorDocument,
+} from '@/features/editor/editor-model';
+
 import { ApiError } from './api-error';
 import type { RequestOptions } from './client';
 import { WORKSPACE_ID_PATTERN } from './workspace-api';
@@ -158,6 +162,50 @@ export function parseDocumentPage(
 }
 
 export const documentApi = {
+  async save(
+    request: AuthenticatedRequest,
+    page: DocumentPage,
+    content: Record<string, unknown>,
+  ): Promise<DocumentPage> {
+    validateTitle(page.title);
+    validateVersion(page.version);
+
+    if (page.collaborative) {
+      throw new ApiError(
+        'VALIDATION',
+        'Collaborative documents are read-only.',
+      );
+    }
+
+    const validation = validateEditorDocument(content);
+
+    if (validation) {
+      throw new ApiError('VALIDATION', validation);
+    }
+
+    const updated = parseDocumentPage(
+      await request(
+        pagePath(page.workspaceId, page.id),
+        {
+          method: 'PATCH',
+          body: {
+            title: page.title,
+            content,
+            version: page.version,
+          },
+        },
+      ),
+    );
+
+    verifyScope(updated, page.workspaceId, page.id);
+
+    if (updated.version <= page.version) {
+      return invalidResponse();
+    }
+
+    return updated;
+  },
+
   async list(
     request: AuthenticatedRequest,
     workspaceId: string,

@@ -8,6 +8,7 @@ export default function WorkspacesLayout() {
       <Stack.Screen name="[workspaceId]" />
       <Stack.Screen name="documents" />
       <Stack.Screen name="document" />
+      <Stack.Screen name="editor" />
     </Stack>
   );
 }

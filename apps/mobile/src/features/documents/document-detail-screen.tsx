@@ -215,6 +215,19 @@ export function DocumentDetailScreen({
             </AppText>
           </AppCard>
 
+          {!state.data.collaborative && (
+            <AppButton
+              label="Edit document"
+              onPress={() => router.push({
+                pathname: '/workspaces/editor',
+                params: {
+                  workspaceId,
+                  pageId,
+                },
+              })}
+            />
+          )}
+
           <DocumentActions
             key={`${state.data.id}:${state.data.version}`}
             page={state.data}
