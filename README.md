@@ -6,9 +6,13 @@
 |-----------|---------|--------|
 | Platform | v1.0.0 | Released - restricted deployment |
 | Mobile | v0.1.0 | Foundations - development paused |
-| Cloud | v0.3.0 | Oracle Cloud Infrastructure Engineering |
+| Cloud | v0.4.0 | Multi-Architecture Containers |
 
 ### Releases
+
+- [Cloud v0.4.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.4.0)
+
+- [Cloud v0.3.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.3.0)
 
 - [Platform v1.0.0](https://github.com/diego21-portal/collabspace/releases/tag/v1.0.0)
 - [Mobile v0.1.0](https://github.com/diego21-portal/collabspace/releases/tag/mobile-v0.1.0)

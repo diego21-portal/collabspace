@@ -88,3 +88,10 @@ security and compute modules.
 
 See [OCI Infrastructure](oci.md) and
 [ADR 0003](adr/0003-oci-multicloud.md).
+
+## Multi-Architecture Containers
+
+Docker Buildx produces AMD64 and ARM64 images
+for distribution through GHCR.
+
+See [Container Engineering](containers.md).

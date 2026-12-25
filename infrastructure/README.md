@@ -79,3 +79,8 @@ Live AWS deployment remains unverified.
 - [Release Notes](../docs/cloud/releases/v0.3.0.md)
 
 Real provisioning remains disabled by default.
+
+## Multi-Architecture Containers
+
+- [Container Engineering](../docs/cloud/containers.md)
+- [Release Notes](../docs/cloud/releases/v0.4.0.md)

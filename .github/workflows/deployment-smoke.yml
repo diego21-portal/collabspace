@@ -36,7 +36,19 @@ jobs:
         run: |
           docker compose -p collabspace-smoke -f deploy/compose.yml config --quiet
           docker compose -p collabspace-smoke -f deploy/compose.yml run --rm --no-deps proxy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-          docker compose -p collabspace-smoke -f deploy/compose.yml build api
+          for attempt in 1 2 3; do
+            if docker compose -p collabspace-smoke -f deploy/compose.yml build api; then
+              break
+            fi
+
+            if [ "$attempt" -eq 3 ]; then
+              echo "Docker build failed after three attempts."
+              exit 1
+            fi
+
+            echo "Retrying Docker build after failure..."
+            sleep $((attempt * 20))
+          done
           docker compose -p collabspace-smoke -f deploy/compose.yml up -d --no-build --wait --wait-timeout 180
       - name: Wait for TLS readiness
         run: bash scripts/smoke-http.sh ready
