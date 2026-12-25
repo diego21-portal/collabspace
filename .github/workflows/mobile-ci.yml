@@ -28,7 +28,7 @@ jobs:
   mobile-quality:
     name: Mobile Quality
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     env:
       CI: 'true'
@@ -54,6 +54,12 @@ jobs:
       - name: Verify release metadata
         run: pnpm --filter @collabspace/mobile release:verify
 
+      - name: Validate public cloud configuration
+        env:
+          EXPO_PUBLIC_API_URL: https://api.example.com
+          EXPO_PUBLIC_WEB_URL: https://web.example.com
+        run: pnpm --filter @collabspace/mobile release:cloud
+
       - name: Lint
         run: pnpm --filter @collabspace/mobile lint
 
@@ -68,6 +74,12 @@ jobs:
 
       - name: Check Expo dependencies
         run: pnpm --filter @collabspace/mobile exec expo install --check
+
+      - name: iOS bundle
+        run: pnpm --filter @collabspace/mobile exec expo export --platform ios --output-dir dist-ios
+
+      - name: Web bundle
+        run: pnpm --filter @collabspace/mobile exec expo export --platform web --output-dir dist-web
 
       - name: Upload Android bundle
         uses: actions/upload-artifact@v4

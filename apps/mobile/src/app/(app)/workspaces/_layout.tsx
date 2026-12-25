@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 export default function WorkspacesLayout() {
+  const reduced = useReducedMotion();
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, animation: reduced ? "none" : "slide_from_right" }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="create" />
       <Stack.Screen name="[workspaceId]" />

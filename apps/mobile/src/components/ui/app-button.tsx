@@ -33,7 +33,7 @@ export function AppButton({
           borderColor: primary
             ? colors.primary
             : colors.border,
-          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+          opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
         },
       ]}
     >
@@ -56,7 +56,7 @@ export function AppButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: layout.touchTarget,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
 });
