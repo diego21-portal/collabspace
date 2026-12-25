@@ -6,9 +6,11 @@
 |-----------|---------|--------|
 | Platform | v1.0.0 | Released - restricted deployment |
 | Mobile | v0.1.0 | Foundations - development paused |
-| Cloud | v0.4.0 | Multi-Architecture Containers |
+| Cloud | v0.5.0 | CI/CD Engineering |
 
 ### Releases
+
+- [Cloud v0.5.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.5.0)
 
 - [Cloud v0.4.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.4.0)
 

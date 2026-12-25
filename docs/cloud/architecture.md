@@ -2,7 +2,7 @@
 
 ## Current Version
 
-Cloud v0.2.0 - AWS Infrastructure Engineering
+Cloud v0.5.0 - CI/CD Engineering
 
 ## Architecture Strategy
 
@@ -57,7 +57,7 @@ flowchart TD
 | AWS security | Implemented |
 | AWS compute | Implemented |
 | AWS cloud-init | Implemented |
-| OCI infrastructure | Foundations only |
+| OCI infrastructure | Terraform foundations implemented |
 | Kubernetes | Planned |
 | Live AWS deployment | Unverified |
 
@@ -95,3 +95,11 @@ Docker Buildx produces AMD64 and ARM64 images
 for distribution through GHCR.
 
 See [Container Engineering](containers.md).
+
+
+## Continuous Delivery
+
+Cloud v0.5.0 promotes verified OCI artifacts by digest.
+
+See [CI/CD Engineering](cicd.md) and
+[ADR 0005](adr/0005-immutable-delivery.md).

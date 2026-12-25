@@ -1,5 +1,16 @@
 # Changelog
 
+
+## v0.5.0 - CI/CD Engineering
+
+- Immutable artifact validation and delivery policy.
+- Build-once container release workflow.
+- Digest-based registry promotion.
+- Delivery unit tests and CI workflow.
+- Staging and production delivery channels.
+- Registry rollback procedure.
+
+
 All notable cloud infrastructure changes are documented here.
 
 
