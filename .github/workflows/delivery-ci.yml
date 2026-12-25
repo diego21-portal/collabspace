@@ -1,0 +1,85 @@
+name: Delivery CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: delivery-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  delivery-validation:
+    name: Delivery Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Python syntax
+        run: |
+          python3 -m py_compile \
+            infrastructure/scripts/delivery.py
+
+      - name: Validate delivery policy
+        run: |
+          python3 -m json.tool \
+            infrastructure/delivery/policy.json
+
+      - name: Run delivery unit tests
+        run: |
+          python3 -m unittest discover \
+            -s infrastructure/tests \
+            -p 'test_*.py' \
+            -v
+
+      - name: Validate shell syntax
+        run: |
+          bash -n infrastructure/scripts/promote-image.sh
+          bash -n infrastructure/scripts/validate-container.sh
+
+      - name: Validate staging dry run
+        run: |
+          DIGEST="sha256:$(printf 'a%.0s' {1..64})"
+
+          bash infrastructure/scripts/promote-image.sh \
+            cloud-v0.5.0 "$DIGEST" staging --dry-run
+
+      - name: Validate production dry run
+        run: |
+          DIGEST="sha256:$(printf 'b%.0s' {1..64})"
+
+          bash infrastructure/scripts/promote-image.sh \
+            cloud-v0.5.0 "$DIGEST" production --dry-run
+
+      - name: Reject invalid delivery inputs
+        run: |
+          set -Eeuo pipefail
+
+          if bash infrastructure/scripts/promote-image.sh \
+            cloud-v0.5.0 latest staging --dry-run; then
+            echo "Mutable source was incorrectly accepted"
+            exit 1
+          fi
+
+          DIGEST="sha256:$(printf 'a%.0s' {1..64})"
+
+          if bash infrastructure/scripts/promote-image.sh \
+            mobile-v0.7.0 "$DIGEST" staging --dry-run; then
+            echo "Invalid release was incorrectly accepted"
+            exit 1
+          fi
+
+          if bash infrastructure/scripts/promote-image.sh \
+            cloud-v0.5.0 "$DIGEST" unknown --dry-run; then
+            echo "Invalid environment was incorrectly accepted"
+            exit 1
+          fi

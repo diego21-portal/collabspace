@@ -4,7 +4,7 @@ Cloud infrastructure engineering for CollabSpace Platform.
 
 ## Version
 
-Cloud v0.1.1 - Infrastructure Foundations
+Cloud v0.5.0 - CI/CD Engineering
 
 Platform compatibility target: v1.0.0.
 
@@ -84,3 +84,13 @@ Real provisioning remains disabled by default.
 
 - [Container Engineering](../docs/cloud/containers.md)
 - [Release Notes](../docs/cloud/releases/v0.4.0.md)
+
+
+## CI/CD Engineering - v0.5.0
+
+- [Delivery Architecture](../docs/cloud/cicd.md)
+- [Release Notes](../docs/cloud/releases/v0.5.0.md)
+- [ADR 0005](../docs/cloud/adr/0005-immutable-delivery.md)
+
+Delivery promotion uses immutable container digests.
+No real cloud deployment is performed.

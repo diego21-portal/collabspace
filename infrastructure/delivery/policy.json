@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "image": "ghcr.io/diego21-portal/collabspace",
+  "required_platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "environments": {
+    "staging": {
+      "tag": "cloud-staging",
+      "manual_dispatch": true
+    },
+    "production": {
+      "tag": "cloud-production",
+      "manual_dispatch": true
+    }
+  },
+  "security": {
+    "immutable_source_required": true,
+    "verified_release_required": true,
+    "cloud_provisioning_enabled": false
+  }
+}
