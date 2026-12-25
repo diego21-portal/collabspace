@@ -1,3 +1,7 @@
+## [0.7.0] - Unreleased
+
+- Hybrid collaboration activation, persisted previews and web editor access.
+
 ## [0.6.0] - Unreleased
 
 ### Added

@@ -73,8 +73,7 @@ function DocumentActions({
     return (
       <AppCard>
         <AppText muted>
-          Collaborative documents are read-only
-          in this mobile release.
+          Collaborative documents use the live editor.
         </AppText>
       </AppCard>
     );
@@ -227,6 +226,14 @@ export function DocumentDetailScreen({
               })}
             />
           )}
+
+          <AppButton
+            label="Collaboration"
+            onPress={() => router.push({
+              pathname: '/workspaces/collaboration',
+              params: { workspaceId, pageId },
+            })}
+          />
 
           <DocumentActions
             key={`${state.data.id}:${state.data.version}`}
