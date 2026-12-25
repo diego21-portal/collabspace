@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MotionPanel } from '@/components/ui/motion-panel';
 import { Layers } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/app-text';
@@ -48,17 +49,18 @@ export function Screen({
         <View style={styles.brandText}>
           <AppText variant="subtitle">CollabSpace</AppText>
           <AppText variant="caption" muted>
-            Mobile workspace
+            Your connected workspace
           </AppText>
         </View>
       </View>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.content}>
-          <AppText variant="heading">{title}</AppText>
+          <MotionPanel><AppText variant="heading" accessibilityRole="header">{title}</AppText></MotionPanel>
 
           {description ? (
             <AppText muted>{description}</AppText>

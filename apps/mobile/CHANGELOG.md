@@ -1,3 +1,14 @@
+# Changelog
+
+All notable changes to CollabSpace Mobile are documented here.
+
+## [1.0.0] - Unreleased
+
+- Refined light/dark design system, animated dashboard and navigation.
+- Real workspace overview, global search shortcut and account-scoped dashboard.
+- Focus-aware cancellation and session generation guard.
+- Cloud configuration verifier and multiplatform CI.
+
 ## [0.9.0] - Unreleased
 
 - API path validation, cancellation and JSON size guard.
@@ -8,6 +19,8 @@
 
 - Shared file inventory, quota and deletion.
 - Global search with scoped navigation.
+
+## [0.7.0] - Unreleased
 
 ## [0.7.0] - Unreleased
 
@@ -103,11 +116,6 @@
 - Workspace synchronization remains out of scope.
 - Device-level authentication and session integration
   must be verified before release.
-
-# Changelog
-
-All notable changes to CollabSpace Mobile will be
-documented in this file.
 
 ## [0.1.0] - Unreleased
 

@@ -61,11 +61,13 @@ export function AuthProvider({
 
   const token = useRef<string | null>(null);
   const operation = useRef(false);
+  const generation = useRef(0);
 
   const restore = useCallback(async () => {
     if (operation.current) return;
 
     operation.current = true;
+    generation.current += 1;
 
     try {
       token.current = await readSession();
@@ -133,6 +135,7 @@ export function AuthProvider({
       }
 
       operation.current = true;
+      generation.current += 1;
 
       try {
         const session = await authApi.login(data);
@@ -182,6 +185,7 @@ export function AuthProvider({
     }
 
     operation.current = true;
+    generation.current += 1;
 
     try {
       await authApi.logout(token.current);
@@ -209,10 +213,11 @@ export function AuthProvider({
       }
 
       const currentToken = token.current;
+      const currentGeneration = generation.current;
       const session = sessionOptions(currentToken);
 
       try {
-        return await apiClient.request(path, {
+        const result = await apiClient.request(path, {
           ...options,
           ...session,
           headers: {
@@ -220,10 +225,13 @@ export function AuthProvider({
             ...session.headers,
           },
         });
+        if (generation.current !== currentGeneration) throw new ApiError("CANCELLED", "Session changed.");
+        return result;
       } catch (error) {
         if (
           error instanceof ApiError &&
           error.code === 'UNAUTHORIZED' &&
+          generation.current === currentGeneration &&
           token.current === currentToken &&
           !operation.current
         ) {

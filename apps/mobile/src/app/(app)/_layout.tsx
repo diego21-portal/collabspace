@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, ThemeProvider, Tabs } from 'expo-router';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { StatusBar } from 'expo-status-bar';
 import { useWindowDimensions } from 'react-native';
 import {
@@ -11,6 +12,7 @@ import {
 import { layout, useAppTheme } from '@/theme';
 
 export default function RootLayout() {
+  const reduced = useReducedMotion();
   const { colors, isDark } = useAppTheme();
   const { width } = useWindowDimensions();
 
@@ -37,6 +39,7 @@ export default function RootLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
+          animation: reduced ? "none" : "fade",
           tabBarPosition: isTablet ? 'left' : 'bottom',
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textSecondary,
