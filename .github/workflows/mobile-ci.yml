@@ -28,7 +28,7 @@ jobs:
   mobile-quality:
     name: Mobile Quality
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     env:
       CI: 'true'
@@ -51,8 +51,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify release metadata
+        run: pnpm --filter @collabspace/mobile release:verify
+
       - name: Lint
         run: pnpm --filter @collabspace/mobile lint
+
+      - name: Android bundle
+        run: pnpm --filter @collabspace/mobile exec expo export --platform android
 
       - name: Typecheck
         run: pnpm --filter @collabspace/mobile typecheck
@@ -62,9 +68,6 @@ jobs:
 
       - name: Check Expo dependencies
         run: pnpm --filter @collabspace/mobile exec expo install --check
-
-      - name: Android bundle
-        run: pnpm --filter @collabspace/mobile exec expo export --platform android
 
       - name: Upload Android bundle
         uses: actions/upload-artifact@v4

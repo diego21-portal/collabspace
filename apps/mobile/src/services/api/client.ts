@@ -1,5 +1,6 @@
 import { ENV } from '../../config/env';
 import { ApiError, getHttpError } from './api-error';
+import { parseResponse, resolveApiPath } from './request-policy';
 
 type HttpMethod =
   | 'GET'
@@ -33,20 +34,9 @@ export class ApiClient {
       );
     }
 
-    if (!path.startsWith('/') || path.startsWith('//')) {
-      throw new ApiError(
-        'CONFIGURATION',
-        'Invalid API path.',
-      );
-    }
-
-    const url = new URL(`${this.baseUrl}${path}`);
-
-    if (url.origin !== new URL(this.baseUrl).origin) {
-      throw new ApiError(
-        'CONFIGURATION',
-        'Invalid API origin.',
-      );
+    const url = resolveApiPath(this.baseUrl, path);
+    if (options.signal?.aborted) {
+      throw new ApiError('CANCELLED', 'The request was cancelled.');
     }
 
     const controller = new AbortController();
@@ -69,7 +59,8 @@ export class ApiClient {
     }, this.timeout);
 
     try {
-      const response = await fetch(url.toString(), {
+      const response = await fetch(url, {
+        redirect: 'error',
         method: options.method ?? 'GET',
         credentials: options.credentials ?? 'omit',
         headers: {
@@ -86,6 +77,10 @@ export class ApiClient {
         signal: controller.signal,
       });
 
+      if (controller.signal.aborted) {
+        throw new Error('Request aborted');
+      }
+
       if (!response.ok) {
         throw getHttpError(response.status);
       }
@@ -96,18 +91,10 @@ export class ApiClient {
 
       const content = await response.text();
 
-      if (!content) {
-        return undefined;
+      if (controller.signal.aborted) {
+        throw new Error('Request aborted');
       }
-
-      try {
-        return JSON.parse(content) as unknown;
-      } catch {
-        throw new ApiError(
-          'INVALID_RESPONSE',
-          'The server returned invalid JSON.',
-        );
-      }
+      return parseResponse(content);
     } catch (error) {
       if (error instanceof ApiError) {
         throw error;
