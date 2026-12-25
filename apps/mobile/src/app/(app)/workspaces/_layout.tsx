@@ -11,6 +11,8 @@ export default function WorkspacesLayout() {
       <Stack.Screen name="editor" />
       <Stack.Screen name="kanban" />
       <Stack.Screen name="collaboration" />
+      <Stack.Screen name="resources" />
+      <Stack.Screen name="search" />
     </Stack>
   );
 }
