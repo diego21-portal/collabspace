@@ -47,7 +47,12 @@ docker run --rm \
     test -f /app/apps/api/dist/main.js
     test -d /app/apps/web/.next
     node --version
-    pnpm --version
+    ! command -v pnpm
+    ! command -v npm
+    test -f /app/apps/api/node_modules/prisma/build/index.js
+    test -f /app/apps/web/node_modules/next/dist/bin/next
+    node /app/apps/api/node_modules/prisma/build/index.js --version
+    node /app/apps/web/node_modules/next/dist/bin/next --version
     openssl version
   '
 
