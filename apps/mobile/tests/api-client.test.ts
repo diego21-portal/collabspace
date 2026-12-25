@@ -18,6 +18,20 @@ describe('ApiClient', () => {
     jest.restoreAllMocks();
   });
 
+  it('does not fetch when already cancelled', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch');
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.get('/test', { signal: controller.signal })).rejects.toMatchObject({ code: 'CANCELLED' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('requests redirect rejection', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 204 } as Response);
+    await client.get('/test');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/test', expect.objectContaining({ redirect: 'error' }));
+  });
+
   it('rejects missing API configuration', async () => {
     const unconfigured = new ApiClient(null);
 

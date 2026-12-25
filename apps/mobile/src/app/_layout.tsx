@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { RootErrorBoundary } from '@/components/ui/root-error-boundary';
 
 import {
   AuthProvider,
@@ -35,8 +36,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <RootNavigator />
-    </AuthProvider>
+    <RootErrorBoundary>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </RootErrorBoundary>
   );
 }

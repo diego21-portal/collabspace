@@ -1,6 +1,6 @@
 {
   "name": "@collabspace/mobile",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.1",
@@ -56,7 +56,8 @@
     "test:coverage": "jest --coverage",
     "build": "expo export",
     "doctor": "expo-doctor",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "release:verify": "node scripts/verify-release.mjs"
   },
   "engines": {
     "node": ">=24 <27"

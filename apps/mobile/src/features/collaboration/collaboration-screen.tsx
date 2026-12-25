@@ -55,6 +55,8 @@ export function CollaborationScreen({ workspaceId, pageId }: { workspaceId: stri
     });
     void poll();
     return () => { alive = false; controller?.abort(); if (timer) clearTimeout(timer); subscription.remove(); };
+  // Revision intentionally restarts polling after activation or manual refresh.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, workspaceId, pageId, revision]));
   async function activate() {
     if (!page || page.collaborative || mutation.current) return;
