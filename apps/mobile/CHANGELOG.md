@@ -1,5 +1,10 @@
 ## [0.7.0] - Unreleased
 
+## [0.8.0] - Unreleased
+
+- Shared file inventory, quota and deletion.
+- Global search with scoped navigation.
+
 - Hybrid collaboration activation, persisted previews and web editor access.
 
 ## [0.6.0] - Unreleased

@@ -1,0 +1,24 @@
+import {describe,it,expect,jest} from '@jest/globals';
+import {queryValid,parseSearch,parseResources} from '../src/features/resources/model';
+import {resourcesApi} from '../src/services/api/resources-api';
+import type {RequestOptions} from '../src/services/api/client';
+const viewer='11111111-1111-4111-8111-111111111111';
+const workspace='22222222-2222-4222-8222-222222222222';
+const file={id:workspace,name:'notes.txt',size:5,sha256:'a'.repeat(64),uploaderId:viewer,createdAt:'2026-01-01T00:00:00Z',canDelete:true};
+const board={viewerId:viewer,workspaceName:'Engineering',files:[file],usedBytes:5,maxBytes:20*1024*1024,maxFiles:20};
+type Request=(path:string,options?:RequestOptions)=>Promise<unknown>;
+describe('Resources',()=>{
+ it('validates query',()=>expect(queryValid('hello')).toBe(true));
+ it('rejects short query',()=>expect(queryValid('a')).toBe(false));
+ it('rejects control characters',()=>expect(queryValid('a\u0000b')).toBe(false));
+ it('rejects oversized query',()=>expect(queryValid('a'.repeat(81))).toBe(false));
+ it('parses inventory',()=>expect(parseResources(board,viewer).files).toEqual([file]));
+ it('rejects wrong viewer',()=>expect(()=>parseResources(board,workspace)).toThrow());
+ it('rejects incorrect quota',()=>expect(()=>parseResources({...board,usedBytes:6},viewer)).toThrow());
+ it('rejects duplicate files',()=>expect(()=>parseResources({...board,files:[file,file],usedBytes:10},viewer)).toThrow());
+ it('parses empty search',()=>expect(parseSearch({viewerId:viewer,results:[]},viewer)).toEqual([]));
+ it('rejects wrong search viewer',()=>expect(()=>parseSearch({viewerId:workspace,results:[]},viewer)).toThrow());
+ it('encodes search query',async()=>{const request=jest.fn<Request>().mockResolvedValue({viewerId:viewer,results:[]});await resourcesApi.search(request,viewer,'a & b');expect(request).toHaveBeenCalledWith('/api/search?q=a%20%26%20b',{signal:undefined});});
+ it('sends scoped deletion',async()=>{const request=jest.fn<Request>().mockResolvedValue(undefined);await resourcesApi.remove(request,workspace,viewer,file);expect(request).toHaveBeenCalledWith(`/api/workspaces/${workspace}/files/${file.id}?viewerId=${viewer}`,{method:'DELETE'});});
+ it('blocks forbidden deletion',async()=>{const request=jest.fn<Request>();await expect(resourcesApi.remove(request,workspace,viewer,{...file,canDelete:false})).rejects.toThrow();expect(request).not.toHaveBeenCalled();});
+});

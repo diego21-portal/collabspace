@@ -157,6 +157,12 @@ export function WorkspaceDetailScreen({
           </AppCard>
 
           <AppCard>
+            <AppText variant="subtitle">Resources and search</AppText>
+            <AppButton label="Shared files" onPress={() => router.push({pathname: '/workspaces/resources', params: {workspaceId}})} />
+            <AppButton label="Global search" onPress={() => router.push('/workspaces/search')} />
+          </AppCard>
+
+          <AppCard>
             <Presentation
               size={24}
               color={colors.primary}
