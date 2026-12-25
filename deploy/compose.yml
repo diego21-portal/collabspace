@@ -1,6 +1,6 @@
 name: collabspace-deploy
 x-app: &app
-  image: collabspace-app:1.0.0
+  image: ${COLLABSPACE_IMAGE:-collabspace-app:1.0.0}
   build:
     context: ..
     dockerfile: deploy/Dockerfile

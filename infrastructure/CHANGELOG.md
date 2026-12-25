@@ -3,6 +3,17 @@
 All notable cloud infrastructure changes are documented here.
 
 
+## [0.4.0]
+
+### Added
+
+- Multi-architecture Docker builds.
+- Docker Bake configuration.
+- Container validation and vulnerability scanning.
+- GHCR release publication.
+- SBOM and build provenance.
+- Container engineering documentation.
+
 ## [0.3.0]
 
 ### Added

@@ -6,7 +6,6 @@ on:
       - 'infrastructure/**'
       - 'docs/cloud/**'
       - 'README.md'
-      - 'README.md'
       - '.github/workflows/infrastructure-ci.yml'
   push:
     branches:
@@ -14,7 +13,6 @@ on:
     paths:
       - 'infrastructure/**'
       - 'docs/cloud/**'
-      - 'README.md'
       - 'README.md'
       - '.github/workflows/infrastructure-ci.yml'
   workflow_dispatch:

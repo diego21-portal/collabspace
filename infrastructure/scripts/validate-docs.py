@@ -7,6 +7,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 
 required = [
+    "docs/cloud/releases/v0.4.0.md",
+    "docs/cloud/adr/0004-multiarch-containers.md",
+    "docs/cloud/containers.md",
+    "docs/cloud/releases/v0.3.0.md",
+    "docs/cloud/adr/0003-oci-multicloud.md",
+    "docs/cloud/oci.md",
     "README.md",
     "infrastructure/README.md",
     "infrastructure/SECURITY.md",
