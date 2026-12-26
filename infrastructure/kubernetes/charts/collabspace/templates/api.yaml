@@ -29,6 +29,7 @@ spec:
       labels:
         app: api
     spec:
+      enableServiceLinks: false
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
       {{- with .Values.imagePullSecrets }}
@@ -63,6 +64,8 @@ spec:
             - node
             - dist/main.js
           env:
+            - name: API_PORT
+              value: "3001"
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:

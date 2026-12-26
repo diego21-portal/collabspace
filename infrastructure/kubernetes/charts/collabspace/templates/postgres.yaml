@@ -28,6 +28,7 @@ spec:
       labels:
         app: postgres
     spec:
+      enableServiceLinks: false
       automountServiceAccountToken: false
       containers:
         - name: postgres

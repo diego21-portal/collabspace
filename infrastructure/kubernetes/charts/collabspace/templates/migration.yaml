@@ -12,6 +12,7 @@ spec:
         app: migration
     spec:
       restartPolicy: Never
+      enableServiceLinks: false
       automountServiceAccountToken: false
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:

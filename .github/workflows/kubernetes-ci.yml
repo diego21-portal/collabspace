@@ -186,21 +186,61 @@ jobs:
 
       - name: Collect diagnostics
         if: failure()
+        shell: bash
         run: |
           mkdir -p kubernetes-diagnostics
 
+          kubectl config current-context \
+            > kubernetes-diagnostics/context.txt 2>&1 || true
+
+          kubectl get nodes -o wide \
+            > kubernetes-diagnostics/nodes.txt 2>&1 || true
+
           kubectl -n collabspace get pods -o wide \
-            > kubernetes-diagnostics/pods.txt || true
+            > kubernetes-diagnostics/pods.txt 2>&1 || true
 
           kubectl -n collabspace get events \
             --sort-by=.metadata.creationTimestamp \
-            > kubernetes-diagnostics/events.txt || true
+            > kubernetes-diagnostics/events.txt 2>&1 || true
 
           kubectl -n collabspace get pvc \
-            > kubernetes-diagnostics/storage.txt || true
+            > kubernetes-diagnostics/storage.txt 2>&1 || true
+
+          kubectl -n collabspace describe pods \
+            > kubernetes-diagnostics/pod-details.txt 2>&1 || true
 
           helm history collabspace -n collabspace \
-            > kubernetes-diagnostics/helm-history.txt || true
+            > kubernetes-diagnostics/helm-history.txt 2>&1 || true
+
+          for POD in $(kubectl -n collabspace get pods -o name); do
+            NAME="${POD#pod/}"
+
+            kubectl -n collabspace logs "$POD" \
+              --all-containers=true \
+              --timestamps=true \
+              > "kubernetes-diagnostics/${NAME}.log" 2>&1 || true
+
+            kubectl -n collabspace logs "$POD" \
+              --all-containers=true \
+              --previous \
+              --timestamps=true \
+              > "kubernetes-diagnostics/${NAME}-previous.log" 2>&1 || true
+          done
+
+          echo "=== API current logs ==="
+
+          kubectl -n collabspace logs deployment/api \
+            -c api --tail=200 || true
+
+          echo "=== API previous logs ==="
+
+          kubectl -n collabspace logs deployment/api \
+            -c api --previous --tail=200 || true
+
+          echo "=== API migration initialization ==="
+
+          kubectl -n collabspace logs deployment/api \
+            -c wait-for-migrations --tail=100 || true
 
       - name: Upload diagnostics
         if: failure()
