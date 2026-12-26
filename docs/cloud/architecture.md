@@ -2,7 +2,7 @@
 
 ## Current Version
 
-Cloud v0.5.0 - CI/CD Engineering
+Cloud v0.6.0 - CI/CD Engineering
 
 ## Architecture Strategy
 
@@ -103,3 +103,20 @@ Cloud v0.5.0 promotes verified OCI artifacts by digest.
 
 See [CI/CD Engineering](cicd.md) and
 [ADR 0005](adr/0005-immutable-delivery.md).
+
+## Kubernetes Deployment
+
+The Kubernetes deployment preserves the existing
+CollabSpace HTTPS and WebSocket routing contracts.
+
+```mermaid
+flowchart TD
+    GHCR --> Helm
+    Helm --> Gateway
+    Gateway --> Web
+    Gateway --> API
+    API --> PostgreSQL
+    Migration --> PostgreSQL
+    PostgreSQL --> PVC
+See Kubernetes Engineering.
+```

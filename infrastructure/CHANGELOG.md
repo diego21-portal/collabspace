@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.0 - Kubernetes and Helm
+
+- Added Helm application chart.
+- Added Kind and Calico validation.
+- Added Kubernetes network isolation.
+- Added persistent PostgreSQL deployment.
+- Added migration and recovery testing.
+- Added Kubernetes CI and Helm lifecycle tests.
+
+
 
 ## v0.5.0 - CI/CD Engineering
 

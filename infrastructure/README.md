@@ -4,7 +4,7 @@ Cloud infrastructure engineering for CollabSpace Platform.
 
 ## Version
 
-Cloud v0.5.0 - CI/CD Engineering
+Cloud v0.6.0 - CI/CD Engineering
 
 Platform compatibility target: v1.0.0.
 
@@ -94,3 +94,9 @@ Real provisioning remains disabled by default.
 
 Delivery promotion uses immutable container digests.
 No real cloud deployment is performed.
+
+## Kubernetes and Helm
+
+- [Kubernetes Engineering](../docs/cloud/kubernetes.md)
+- [ADR 0006](../docs/cloud/adr/0006-kubernetes-helm.md)
+- [Cloud v0.6.0](../docs/cloud/releases/v0.6.0.md)

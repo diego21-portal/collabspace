@@ -7,6 +7,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 
 required = [
+    "docs/cloud/kubernetes.md",
+    "docs/cloud/adr/0006-kubernetes-helm.md",
+    "docs/cloud/releases/v0.6.0.md",
+
     "docs/cloud/cicd.md",
     "docs/cloud/adr/0005-immutable-delivery.md",
     "docs/cloud/releases/v0.5.0.md",
