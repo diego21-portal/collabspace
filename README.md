@@ -6,9 +6,11 @@
 |-----------|---------|--------|
 | Platform | v1.0.0 | Released - restricted deployment |
 | Mobile | v0.1.0 | Foundations - development paused |
-| Cloud | v0.5.0 | CI/CD Engineering |
+| Cloud | v0.6.0 | Kubernetes and Helm |
 
 ### Releases
+
+- [Cloud v0.6.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.6.0)
 
 - [Cloud v0.5.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.5.0)
 
@@ -22,6 +24,8 @@
 - [Cloud v0.1.0](https://github.com/diego21-portal/collabspace/releases/tag/cloud-v0.1.0)
 
 ### Continuous Integration
+
+[![Kubernetes CI](https://github.com/diego21-portal/collabspace/actions/workflows/kubernetes-ci.yml/badge.svg)](https://github.com/diego21-portal/collabspace/actions/workflows/kubernetes-ci.yml)
 
 [![Infrastructure CI](https://github.com/diego21-portal/collabspace/actions/workflows/infrastructure-ci.yml/badge.svg)](https://github.com/diego21-portal/collabspace/actions/workflows/infrastructure-ci.yml)
 

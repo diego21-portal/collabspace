@@ -1,0 +1,42 @@
+image:
+  repository: ghcr.io/diego21-portal/collabspace
+  digest: sha256:e64e37632dffc81c388d72a2a81532b7ac581b90d30447916bbc95dec65f2660
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+publicOrigin: https://localhost:8443
+
+database:
+  image: postgres:17-alpine
+  existingSecret: collabspace-database
+  storage: 2Gi
+  storageClassName: ""
+
+api:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+web:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+gateway:
+  image: caddy:2.11.9-alpine
+  enabled: true
+  allowedCIDRs: "127.0.0.1/32 ::1/128"
+
+networkPolicy:
+  enabled: true
