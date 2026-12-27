@@ -1,0 +1,17 @@
+publicOrigin: https://localhost:8443
+
+api:
+  replicas: 1
+
+web:
+  replicas: 1
+
+database:
+  storage: 2Gi
+
+gateway:
+  enabled: true
+  allowedCIDRs: "0.0.0.0/0 ::/0"
+
+networkPolicy:
+  enabled: true

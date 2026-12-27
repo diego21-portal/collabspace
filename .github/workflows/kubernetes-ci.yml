@@ -1,0 +1,257 @@
+name: Kubernetes CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: kubernetes-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KIND_VERSION: v0.29.0
+  KUBECTL_VERSION: v1.33.1
+  HELM_VERSION: v3.18.4
+  KUBECONFORM_VERSION: v0.6.7
+  CALICO_VERSION: v3.30.3
+  KUBE_CONTEXT: kind-collabspace-cloud
+  NAMESPACE: collabspace
+
+jobs:
+  kubernetes:
+    name: Kubernetes integration and reliability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: pnpm
+
+      - name: Install application dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install Kubernetes tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          curl -fsSL \
+            "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64" \
+            -o /tmp/kind
+
+          curl -fsSL \
+            "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+            -o /tmp/kubectl
+
+          curl -fsSL \
+            "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256" \
+            -o /tmp/kubectl.sha256
+
+          echo "$(cat /tmp/kubectl.sha256)  /tmp/kubectl" \
+            | sha256sum --check
+
+          curl -fsSL \
+            "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" \
+            -o /tmp/helm.tar.gz
+
+          curl -fsSL \
+            "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum" \
+            -o /tmp/helm.sha256
+
+          echo "$(awk '{print $1}' /tmp/helm.sha256)  /tmp/helm.tar.gz" \
+            | sha256sum --check
+
+          tar -xzf /tmp/helm.tar.gz -C /tmp
+
+          curl -fsSL \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            -o /tmp/kubeconform.tar.gz
+
+          tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
+
+          sudo install /tmp/kind /usr/local/bin/kind
+          sudo install /tmp/kubectl /usr/local/bin/kubectl
+          sudo install /tmp/linux-amd64/helm /usr/local/bin/helm
+          sudo install /tmp/kubeconform /usr/local/bin/kubeconform
+
+          kind version
+          kubectl version --client
+          helm version
+          kubeconform -v
+
+      - name: Static validation
+        run: bash infrastructure/scripts/validate-kubernetes.sh
+
+      - name: Create Kubernetes cluster
+        run: |
+          kind create cluster \
+            --name collabspace-cloud \
+            --config infrastructure/kubernetes/kind.yaml \
+            --image kindest/node:v1.33.1
+
+      - name: Install Calico CNI
+        run: |
+          kubectl apply -f \
+            "https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/calico.yaml"
+
+          kubectl -n kube-system rollout status \
+            daemonset/calico-node --timeout=300s
+
+          kubectl wait \
+            --for=condition=Ready nodes --all \
+            --timeout=300s
+
+      - name: Create namespace
+        run: kubectl create namespace collabspace
+
+      - name: Create ephemeral database secret
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$PASSWORD"
+
+          kubectl -n collabspace create secret generic \
+            collabspace-database \
+            --from-literal=POSTGRES_PASSWORD="$PASSWORD" \
+            --from-literal=DATABASE_URL="postgresql://collabspace:${PASSWORD}@postgres:5432/collabspace?schema=public"
+
+      - name: Install CollabSpace
+        run: |
+          helm upgrade --install collabspace \
+            infrastructure/kubernetes/charts/collabspace \
+            --namespace collabspace \
+            -f infrastructure/kubernetes/environments/local.yaml \
+            --wait \
+            --wait-for-jobs \
+            --timeout 10m
+
+      - name: Application smoke tests
+        run: bash infrastructure/scripts/smoke-kubernetes.sh
+
+      - name: Network security tests
+        run: bash infrastructure/scripts/test-kubernetes-network.sh
+
+      - name: Recovery and persistence tests
+        run: bash infrastructure/scripts/test-kubernetes-recovery.sh
+
+      - name: Helm upgrade
+        run: |
+          helm upgrade collabspace \
+            infrastructure/kubernetes/charts/collabspace \
+            --namespace collabspace \
+            -f infrastructure/kubernetes/environments/local.yaml \
+            --set web.replicas=2 \
+            --wait \
+            --wait-for-jobs \
+            --timeout 10m
+
+          test "$(kubectl -n collabspace get deployment web \
+            -o jsonpath='{.status.readyReplicas}')" = "2"
+
+      - name: Helm rollback
+        run: |
+          helm rollback collabspace 1 \
+            --namespace collabspace \
+            --wait \
+            --timeout 10m
+
+          test "$(kubectl -n collabspace get deployment web \
+            -o jsonpath='{.spec.replicas}')" = "1"
+
+      - name: Post-rollback smoke tests
+        run: bash infrastructure/scripts/smoke-kubernetes.sh
+
+      - name: Collect diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p kubernetes-diagnostics
+
+          kubectl config current-context \
+            > kubernetes-diagnostics/context.txt 2>&1 || true
+
+          kubectl get nodes -o wide \
+            > kubernetes-diagnostics/nodes.txt 2>&1 || true
+
+          kubectl -n collabspace get pods -o wide \
+            > kubernetes-diagnostics/pods.txt 2>&1 || true
+
+          kubectl -n collabspace get events \
+            --sort-by=.metadata.creationTimestamp \
+            > kubernetes-diagnostics/events.txt 2>&1 || true
+
+          kubectl -n collabspace get pvc \
+            > kubernetes-diagnostics/storage.txt 2>&1 || true
+
+          kubectl -n collabspace describe pods \
+            > kubernetes-diagnostics/pod-details.txt 2>&1 || true
+
+          helm history collabspace -n collabspace \
+            > kubernetes-diagnostics/helm-history.txt 2>&1 || true
+
+          for POD in $(kubectl -n collabspace get pods -o name); do
+            NAME="${POD#pod/}"
+
+            kubectl -n collabspace logs "$POD" \
+              --all-containers=true \
+              --timestamps=true \
+              > "kubernetes-diagnostics/${NAME}.log" 2>&1 || true
+
+            kubectl -n collabspace logs "$POD" \
+              --all-containers=true \
+              --previous \
+              --timestamps=true \
+              > "kubernetes-diagnostics/${NAME}-previous.log" 2>&1 || true
+          done
+
+          echo "=== API current logs ==="
+
+          kubectl -n collabspace logs deployment/api \
+            -c api --tail=200 || true
+
+          echo "=== API previous logs ==="
+
+          kubectl -n collabspace logs deployment/api \
+            -c api --previous --tail=200 || true
+
+          echo "=== API migration initialization ==="
+
+          kubectl -n collabspace logs deployment/api \
+            -c wait-for-migrations --tail=100 || true
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kubernetes-diagnostics
+          path: |
+            kubernetes-diagnostics/
+            test-results/
+          retention-days: 7
+
+      - name: Delete ephemeral cluster
+        if: always()
+        run: kind delete cluster --name collabspace-cloud

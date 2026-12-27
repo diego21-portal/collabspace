@@ -1,0 +1,18 @@
+apiVersion: v2
+name: collabspace
+description: CollabSpace Kubernetes deployment
+type: application
+version: 0.6.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.30.0-0"
+keywords:
+  - collaboration
+  - kubernetes
+  - nextjs
+  - nestjs
+  - postgresql
+home: https://github.com/diego21-portal/collabspace
+sources:
+  - https://github.com/diego21-portal/collabspace
+maintainers:
+  - name: Diego Portal
