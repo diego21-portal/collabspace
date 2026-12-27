@@ -1,3 +1,4 @@
+
 #!/usr/bin/env bash
 
 set -Eeuo pipefail
@@ -7,13 +8,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CHART="$ROOT/infrastructure/kubernetes/charts/collabspace"
 VALUES="$ROOT/infrastructure/kubernetes/environments/local.yaml"
 
-RENDERED="$(mktemp)"
-trap 'rm -f "$RENDERED"' EXIT
+WORK_DIR="$(mktemp -d)"
+RENDERED="$WORK_DIR/rendered.yaml"
+REPORT="$WORK_DIR/kubeconform-report.json"
+
+trap 'rm -rf "$WORK_DIR"' EXIT
 
 echo "=== Tool validation ==="
 
 command -v helm
 command -v kubeconform
+command -v python3
 
 echo "=== Helm lint ==="
 
@@ -26,13 +31,48 @@ helm template collabspace "$CHART" \
   --namespace collabspace \
   -f "$VALUES" > "$RENDERED"
 
+if [[ ! -s "$RENDERED" ]]; then
+  echo "ERROR: Helm rendered an empty manifest."
+  exit 1
+fi
+
 echo "=== Kubernetes schema validation ==="
 
 kubeconform \
   -strict \
   -summary \
+  -output json \
   -kubernetes-version 1.33.0 \
-  "$RENDERED"
+  "$RENDERED" > "$REPORT"
+
+cat "$REPORT"
+
+python3 - "$REPORT" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as report:
+    data = json.load(report)
+
+summary = data["summary"]
+
+valid = summary.get("valid", 0)
+invalid = summary.get("invalid", 0)
+errors = summary.get("errors", 0)
+skipped = summary.get("skipped", 0)
+
+if valid <= 0:
+    raise SystemExit(
+        "ERROR: No Kubernetes resources were validated."
+    )
+
+if invalid or errors or skipped:
+    raise SystemExit(
+        "ERROR: Kubernetes schema validation was incomplete."
+    )
+
+print(f"Successfully validated {valid} Kubernetes resources.")
+PY
 
 echo "=== Negative configuration tests ==="
 
@@ -60,11 +100,7 @@ expect_failure helm template collabspace "$CHART" \
 
 echo "=== Package Helm chart ==="
 
-PACKAGE_DIR="$(mktemp -d)"
-
 helm package "$CHART" \
-  --destination "$PACKAGE_DIR"
-
-rm -rf "$PACKAGE_DIR"
+  --destination "$WORK_DIR"
 
 echo "All Kubernetes static checks passed."
