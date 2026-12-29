@@ -1,0 +1,22 @@
+{
+  "prometheus": {
+    "chart": "prometheus-community/kube-prometheus-stack",
+    "version": "96.11.1",
+    "appVersion": "v0.96.0"
+  },
+  "loki": {
+    "chart": "grafana/loki",
+    "version": "7.8.0",
+    "appVersion": "3.6.21"
+  },
+  "tempo": {
+    "chart": "grafana/tempo",
+    "version": "1.24.4",
+    "appVersion": "2.9.0"
+  },
+  "opentelemetry": {
+    "chart": "open-telemetry/opentelemetry-collector",
+    "version": "0.185.0",
+    "appVersion": "0.167.0"
+  }
+}
