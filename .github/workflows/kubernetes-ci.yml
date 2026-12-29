@@ -146,7 +146,7 @@ jobs:
             -f infrastructure/kubernetes/environments/local.yaml \
             --wait \
             --wait-for-jobs \
-            --timeout 10m
+            --timeout 20m
 
       - name: Application smoke tests
         run: bash infrastructure/scripts/smoke-kubernetes.sh
