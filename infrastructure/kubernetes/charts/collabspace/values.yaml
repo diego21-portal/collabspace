@@ -40,3 +40,8 @@ gateway:
 
 networkPolicy:
   enabled: true
+
+migration:
+  activeDeadlineSeconds: 900
+  backoffLimit: 4
+  databaseWaitSeconds: 300  
