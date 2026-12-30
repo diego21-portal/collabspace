@@ -38,14 +38,26 @@ fi
 
 echo "=== Kubernetes schema validation ==="
 
+
+VALIDATION_EXIT_CODE=0
+
 kubeconform \
   -strict \
   -summary \
   -output json \
   -kubernetes-version 1.33.0 \
-  "$RENDERED" > "$REPORT"
+  -n 4 \
+  "$RENDERED" > "$REPORT" \
+  || VALIDATION_EXIT_CODE=$?
 
 cat "$REPORT"
+
+if [[ "$VALIDATION_EXIT_CODE" -ne 0 ]]; then
+  echo "ERROR: Kubernetes schema validation failed."
+  echo "Kubeconform exit code: $VALIDATION_EXIT_CODE"
+  exit "$VALIDATION_EXIT_CODE"
+fi
+
 
 python3 - "$REPORT" <<'PY'
 import json

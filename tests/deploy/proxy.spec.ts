@@ -1,10 +1,43 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const origin = 'https://localhost:8443';
 const headers = { Origin: origin };
 const base = `${origin}/api`;
+
+async function navigateWithRetry(page: Page, url: string) {
+  const maxAttempts = 3;
+
+  const transientNetworkError =
+    /net::ERR_(NETWORK_CHANGED|CONNECTION_RESET|CONNECTION_REFUSED)\b/;
+
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await page.goto(url, {
+        waitUntil: 'domcontentloaded',
+        timeout: 15_000,
+      });
+    } catch (error) {
+      const retryable =
+        error instanceof Error &&
+        transientNetworkError.test(error.message);
+
+      if (!retryable || attempt >= maxAttempts) {
+        throw error;
+      }
+
+      console.warn(
+        `[deployment-smoke] Transient network error. ` +
+        `Retrying navigation (${attempt + 1}/${maxAttempts}): ${url}`,
+      );
+
+      await new Promise<void>(resolve =>
+        setTimeout(resolve, attempt * 1000),
+      );
+    }
+  }
+}
 
 test('deployment: HTTPS cookies, same-origin UI, private WSS, upload and revocation', async ({ browser }) => {
   const first = await browser.newContext({ ignoreHTTPSErrors: true });
@@ -16,7 +49,7 @@ test('deployment: HTTPS cookies, same-origin UI, private WSS, upload and revocat
   const unexpectedLoopback: string[] = [];
   page.on('request', request => { if (/^https?:\/\/127\.0\.0\.1:(3000|3001|1235)\//.test(request.url())) unexpectedLoopback.push(request.url()); });
   try {
-    const landing = await page.goto(origin);
+    const landing = await navigateWithRetry(page, origin);
     expect(landing?.status()).toBe(200);
     expect(landing?.headers()['strict-transport-security']).toContain('max-age=');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Un solo');
@@ -40,7 +73,10 @@ test('deployment: HTTPS cookies, same-origin UI, private WSS, upload and revocat
     const pr = await first.request.post(`${root}/pages`, { headers, data: { title: 'HTTPS document' } }); expect(pr.status()).toBe(201);
     const doc = await pr.json() as { id: string; title: string };
     const endpoint = `${root}/pages/${doc.id}`;
-    await page.goto(`${origin}/workspaces/${workspaceId}`);
+    await navigateWithRetry(
+      page,
+      `${origin}/workspaces/${workspaceId}`,
+    );
     await page.getByRole('button', { name: 'HTTPS document', exact: true }).click();
     page.once('dialog', dialog => void dialog.accept());
     await page.getByRole('button', { name: 'Activar colaboración' }).click();
@@ -49,7 +85,10 @@ test('deployment: HTTPS cookies, same-origin UI, private WSS, upload and revocat
     expect(seen.some(value => { const url = new URL(value); return url.protocol === 'wss:' && url.host === 'localhost:8443' && url.pathname === '/api/collaboration'; })).toBe(true);
     expect((await second.request.post(`${base}/auth/login`, { headers, data: credentials })).status()).toBe(200);
     const other = await second.newPage();
-    await other.goto(`${origin}/workspaces/${workspaceId}?page=${doc.id}`);
+    await navigateWithRetry(
+      other,
+      `${origin}/workspaces/${workspaceId}?page=${doc.id}`,
+    );
     const otherEditor = other.getByRole('textbox', { name: 'Contenido colaborativo' });
     await expect(otherEditor).toBeEditable({ timeout: 20000 });
     await editor.click(); await page.keyboard.insertText('Persisted via WSS');

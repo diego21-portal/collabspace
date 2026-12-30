@@ -1,0 +1,19 @@
+# Linux shell scripts
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Infrastructure configuration
+*.yaml text eol=lf
+*.yml text eol=lf
+*.tf text eol=lf
+*.tfvars text eol=lf
+
+# Docker configuration
+Dockerfile text eol=lf
+Dockerfile.* text eol=lf
+.dockerignore text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
