@@ -1,0 +1,219 @@
+name: DevSecOps CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret Detection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Gitleaks scan
+        run: |
+          mkdir -p security-reports
+
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            git \
+            --config infrastructure/security/config/gitleaks.toml \
+            --redact \
+            --report-format json \
+            --report-path security-reports/gitleaks.json
+
+      - name: Summarize secret findings
+        if: always()
+        run: |
+          REPORT=security-reports/gitleaks.json
+
+          if [ -s "$REPORT" ]; then
+            jq '.[] | {
+              RuleID,
+              File,
+              StartLine,
+              Commit,
+              Fingerprint
+            }' "$REPORT"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: secret-detection-report
+          path: security-reports/
+          retention-days: 7
+
+  dependencies:
+    name: Dependency Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.28.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "26"
+
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+
+  infrastructure:
+    name: Infrastructure Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Trivy IaC scan
+        run: |
+          mkdir -p security-reports
+
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            aquasec/trivy:0.63.0 \
+            config \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --format json \
+            --output /workspace/security-reports/trivy-iac.json \
+            /workspace/infrastructure
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: infrastructure-security-report
+          path: security-reports/
+          retention-days: 7
+
+  sast:
+    name: Static Application Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Semgrep analysis
+        run: |
+          mkdir -p security-reports
+
+          docker run --rm \
+            -v "$PWD:/src" \
+            -w /src \
+            semgrep/semgrep:1.127.1 \
+            semgrep scan \
+            --config p/security-audit \
+            --config p/owasp-top-ten \
+            --error \
+            --metrics=off \
+            --json \
+            --output security-reports/semgrep.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sast-report
+          path: security-reports/
+          retention-days: 7
+
+  policy:
+    name: Policy as Code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.18.4
+
+      - name: Install OPA
+        run: |
+          curl -fsSL \
+            https://openpolicyagent.org/downloads/v1.4.2/opa_linux_amd64_static \
+            -o /tmp/opa
+
+          sudo install /tmp/opa /usr/local/bin/opa
+
+          opa version
+
+      - name: Install Conftest
+        run: |
+          curl -fsSL \
+            https://github.com/open-policy-agent/conftest/releases/download/v0.60.0/conftest_0.60.0_Linux_x86_64.tar.gz \
+            -o /tmp/conftest.tar.gz
+
+          tar -xzf /tmp/conftest.tar.gz -C /tmp
+
+          sudo install /tmp/conftest /usr/local/bin/conftest
+
+          conftest --version
+
+      - name: Validate shell syntax
+        run: bash -n infrastructure/scripts/validate-devsecops.sh
+
+      - name: Validate security policies
+        run: bash infrastructure/scripts/validate-devsecops.sh
+
+  security-gate:
+    name: DevSecOps Security Gate
+    runs-on: ubuntu-24.04
+
+    if: always()
+
+    needs:
+      - secrets
+      - dependencies
+      - infrastructure
+      - sast
+      - policy
+
+    steps:
+      - name: Verify all security checks
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq .
+
+          echo "$RESULTS" | jq -e \
+            'all(.[]; .result == "success")'
+
+          echo "All mandatory security checks passed."
