@@ -38,7 +38,7 @@ deny contains msg if {
     object.get(security, "privileged", false)
     msg := sprintf(
         "%s: privileged container %s is forbidden",
-        [input.metada.name, container.name]
+        [input.metadata.name, container.name]
     )
 }
 
