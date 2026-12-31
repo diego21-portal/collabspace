@@ -16,3 +16,6 @@ overrides:
   'css-select>domutils': 4.1.0
   '@types/jsdom>parse5': 8.1.1
   "jsdom>parse5": "8.1.1"
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
