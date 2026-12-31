@@ -1,7 +1,8 @@
-import rego.v1
-import main
+package main
 
-pod_spec := input.spect if {
+import rego.v1
+
+pod_spec := input.spec if {
     input.kind == "Pod"
 }
 
@@ -16,7 +17,7 @@ pod_spec := input.spec.template.spec if {
 }
 
 pod_spec := input.spec.jobTemplate.spec.template.spec if {
-    input.kind == "Cronjob"
+    input.kind == "CronJob"
 }
 
 containers contains container if {
@@ -24,7 +25,7 @@ containers contains container if {
 }
 
 containers contains container if {
-    some container object.get(
+    some container in object.get(
         pod_spec, "initContainers", []
     )
 }

@@ -40,6 +40,21 @@ jobs:
             --report-format json \
             --report-path security-reports/gitleaks.json
 
+      - name: Summarize secret findings
+        if: always()
+        run: |
+          REPORT=security-reports/gitleaks.json
+
+          if [ -s "$REPORT" ]; then
+            jq '.[] | {
+              RuleID,
+              File,
+              StartLine,
+              Commit,
+              Fingerprint
+            }' "$REPORT"
+          fi
+
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4
