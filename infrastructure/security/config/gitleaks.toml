@@ -1,0 +1,15 @@
+title = "CollabSpace Secret Detection Policy"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "collabspace-hardcoded-secret"
+description = "Potential hardcoded CollabSpace credential"
+regex = '''(?i)(?:collabspace_secret|collabspace_token|collabspace_api_key)\s*[:=]\s*["']([a-zA-Z0-9_-]{24,})["']'''
+secretGroup = 1
+keywords = [
+  "collabspace_secret",
+  "collabspace_token",
+  "collabspace_api_key"
+]

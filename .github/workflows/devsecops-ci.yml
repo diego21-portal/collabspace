@@ -1,0 +1,205 @@
+name: DevSecOps CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret Detection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Gitleaks scan
+        run: |
+          mkdir -p security-reports
+
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            git \
+            --config infrastructure/security/config/gitleaks.toml \
+            --redact \
+            --report-format json \
+            --report-path security-reports/gitleaks.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: secret-detection-report
+          path: security-reports/
+          retention-days: 7
+
+  dependencies:
+    name: Dependency Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: pnpm
+
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+
+  infrastructure:
+    name: Infrastructure Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Trivy IaC scan
+        run: |
+          mkdir -p security-reports
+
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            aquasec/trivy:0.63.0 \
+            config \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --format json \
+            --output /workspace/security-reports/trivy-iac.json \
+            /workspace/infrastructure
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: infrastructure-security-report
+          path: security-reports/
+          retention-days: 7
+
+  sast:
+    name: Static Application Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Semgrep analysis
+        run: |
+          mkdir -p security-reports
+
+          docker run --rm \
+            -v "$PWD:/src" \
+            -w /src \
+            semgrep/semgrep:1.127.1 \
+            semgrep scan \
+            --config p/security-audit \
+            --config p/owasp-top-ten \
+            --error \
+            --metrics=off \
+            --json \
+            --output security-reports/semgrep.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-report
+          path: security-reports/
+          retention-days: 7
+
+  policy:
+    name: Policy as Code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.18.4
+
+      - name: Install OPA
+        run: |
+          curl -fsSL \
+            https://openpolicyagent.org/downloads/v1.4.2/opa_linux_amd64_static \
+            -o /tmp/opa
+
+          sudo install /tmp/opa /usr/local/bin/opa
+
+          opa version
+
+      - name: Install Conftest
+        run: |
+          curl -fsSL \
+            https://github.com/open-policy-agent/conftest/releases/download/v0.60.0/conftest_0.60.0_Linux_x86_64.tar.gz \
+            -o /tmp/conftest.tar.gz
+
+          tar -xzf /tmp/conftest.tar.gz -C /tmp
+
+          sudo install /tmp/conftest /usr/local/bin/conftest
+
+          conftest --version
+
+      - name: Validate shell syntax
+        run: bash -n infrastructure/scripts/validate-devsecops.sh
+
+      - name: Validate security policies
+        run: bash infrastructure/scripts/validate-devsecops.sh
+
+  security-gate:
+    name: DevSecOps Security Gate
+    runs-on: ubuntu-24.04
+
+    if: always()
+
+    needs:
+      - secrets
+      - dependencies
+      - infrastructure
+      - sast
+      - policy
+
+    steps:
+      - name: Verify all security checks
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq .
+
+          echo "$RESULTS" | jq -e \
+            'all(.[]; .result == "success")'
+
+          echo "All mandatory security checks passed."
